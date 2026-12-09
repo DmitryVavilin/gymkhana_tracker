@@ -30,3 +30,22 @@ def create_access_token(user_id: int):
     )
 
     return token
+
+
+def verify_access_token(token: str):
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("sub")
+
+        if user_id is None:
+            return None
+
+        return int(user_id)
+
+    except jwt.InvalidTokenError:
+        return None
