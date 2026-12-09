@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gymkhana Tracker</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Gymkhana Tracker</h1>
+    </header>
+
+    <main>
+        
+<section id="auth-section">
+    <h2>Вход в систему</h2>
+
+    <form id="login-form">
+        <input
+            type="email"
+            id="email"
+            placeholder="Электронная почта"
+            required
+        >
+
+        <input
+            type="password"
+            id="password"
+            placeholder="Пароль"
+            required
+        >
+
+        <button type="submit">Войти</button>
+    </form>
+
+    <p id="message"></p>
+</section>
+
+<section id="dashboard" hidden>
+    <h2>Личный кабинет</h2>
+
+    <p>Имя: <span id="user-name"></span></p>
+    <p>Email: <span id="user-email"></span></p>
+    <p>Роль: <span id="user-role"></span></p>
+
+    <button id="logout-button">Выйти</button>
+</section>
+
+    </main>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
