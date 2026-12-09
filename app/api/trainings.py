@@ -68,7 +68,7 @@ def update_training(
             detail="Training not found"
         )
 
-    if training.user_id != current_user.id:
+    if training.user_id != current_user.id and current_user.role != "admin":
         raise HTTPException(
             status_code=403,
             detail="Not enough permissions"
