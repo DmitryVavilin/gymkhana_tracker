@@ -12,6 +12,15 @@ const userRole = document.getElementById("user-role");
 const logoutButton = document.getElementById("logout-button");
 
 
+// Элементы раздела тренировок
+const trainingsSection = document.getElementById("trainings-section");
+const trainingsList = document.getElementById("trainings-list");
+
+const showTrainingFormButton = document.getElementById("show-training-form");
+const trainingFormContainer = document.getElementById("training-form-container");
+const trainingForm = document.getElementById("training-form");
+
+
 // Авторизация пользователя
 loginForm.addEventListener("submit", async function(event) {
     event.preventDefault();

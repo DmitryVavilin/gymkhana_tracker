@@ -49,8 +49,33 @@
     <button id="logout-button">Выйти</button>
 </section>
 
-    </main>
+<section id="trainings-section" hidden>
+    <h2>Тренировки</h2>
 
-    <script src="js/app.js"></script>
-</body>
-</html>
+    <button id="show-training-form">
+        Создать тренировку
+    </button>
+
+    <div id="training-form-container" hidden>
+        <h3>Новая тренировка</h3>
+
+        <form id="training-form">
+            <input type="text" id="training-title"
+                   placeholder="Название тренировки" required>
+
+            <input type="datetime-local" id="training-date" required>
+
+            <input type="text" id="training-location"
+                   placeholder="Место проведения" required>
+
+            <textarea id="training-description"
+                      placeholder="Описание тренировки"></textarea>
+
+            <button type="submit">Сохранить</button>
+        </form>
+    </div>
+
+    <div id="trainings-list"></div>
+</section>
+
+</main>
