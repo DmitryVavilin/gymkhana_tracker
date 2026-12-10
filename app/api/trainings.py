@@ -2,11 +2,13 @@
 """
 API тренировок.
 
-Обрабатывает создание и получение тренировок.
+Обрабатывает создание, получение,
+редактирование и удаление тренировок.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from app.schemas.training import TrainingCreate, TrainingResponse, TrainingUpdate
 from app.database import get_db
 from app.models.training import Training
@@ -25,9 +27,7 @@ def get_trainings(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trainings = db.query(Training).all()
-
-    return trainings
+    return db.query(Training).all()
 
 
 @router.post("/", response_model=TrainingResponse)
@@ -36,6 +36,12 @@ def create_training(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only administrators can create trainings"
+        )
+
     new_training = Training(
         title=training_data.title,
         date=training_data.date,
@@ -58,6 +64,12 @@ def update_training(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only administrators can edit trainings"
+        )
+
     training = db.query(Training).filter(
         Training.id == training_id
     ).first()
@@ -66,12 +78,6 @@ def update_training(
         raise HTTPException(
             status_code=404,
             detail="Training not found"
-        )
-
-    if training.user_id != current_user.id and current_user.role != "admin":
-        raise HTTPException(
-            status_code=403,
-            detail="Not enough permissions"
         )
 
     training.title = training_data.title
@@ -83,3 +89,31 @@ def update_training(
     db.refresh(training)
 
     return training
+
+
+@router.delete("/{training_id}")
+def delete_training(
+    training_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only administrators can delete trainings"
+        )
+
+    training = db.query(Training).filter(
+        Training.id == training_id
+    ).first()
+
+    if training is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Training not found"
+        )
+
+    db.delete(training)
+    db.commit()
+
+    return {"message": "Training deleted successfully"}
