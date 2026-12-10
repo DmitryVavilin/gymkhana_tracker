@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -65,6 +66,7 @@ def update_my_athlete_profile(
 
     db.commit()
     db.refresh(profile)
+
 
     return profile
 
@@ -133,19 +135,42 @@ async def upload_athlete_photo(
     if not profile:
         raise HTTPException(status_code=404, detail="Athlete profile not found")
 
-    allowed_types = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+    old_photo_url = profile.photo_url
 
-    if file.content_type not in allowed_types:
-        raise HTTPException(
-            status_code=400, detail="Only JPG, PNG and WEBP images are allowed"
-        )
+    format_extensions = {
+    "JPEG": ".jpg",
+    "PNG": ".png",
+    "WEBP": ".webp",
+    }
 
     contents = await file.read()
 
     if len(contents) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image size must not exceed 5 MB")
+        raise HTTPException(
+            status_code=400,
+            detail="Image size must not exceed 5 MB",
+        )
 
-    extension = allowed_types[file.content_type]
+    try:
+        from io import BytesIO
+
+        image = Image.open(BytesIO(contents))
+
+        if image.format not in {"JPEG", "PNG", "WEBP"}:
+            raise HTTPException(
+                status_code=400,
+                detail="Only JPG, PNG and WEBP images are allowed",
+            )
+
+        image.verify()
+        extension = format_extensions[image.format]
+
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or corrupted image",
+        )
+
     filename = f"{uuid4()}{extension}"
 
     upload_dir = Path("uploads/athletes")
@@ -158,5 +183,13 @@ async def upload_athlete_photo(
 
     db.commit()
     db.refresh(profile)
+
+    if old_photo_url and old_photo_url.startswith("/uploads/athletes/"):
+        old_file_path = Path("uploads/athletes") / Path(old_photo_url).name
+
+    try:
+        old_file_path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
     return profile
