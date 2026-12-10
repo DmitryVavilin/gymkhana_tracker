@@ -1,4 +1,3 @@
-
 """
 Модель пользователя.
 
@@ -21,13 +20,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password: Mapped[str] = mapped_column(String(255))
 
-    role: Mapped[str] = mapped_column(
-        String(20),
-        default="user"
-    )
+    role: Mapped[str] = mapped_column(String(20), default="user")
 
     athlete_profile: Mapped["AthleteProfile"] = relationship(
-        back_populates="user",
-        uselist=False,
-        cascade="all, delete-orphan"
+        back_populates="user", uselist=False, cascade="all, delete-orphan"
     )

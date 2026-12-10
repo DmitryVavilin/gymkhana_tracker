@@ -7,10 +7,6 @@
 
 from app.schemas.user import UserCreate
 
-user = UserCreate(
-    name="Dmitry",
-    email="test@mail.com",
-    password="12345678"
-)
+user = UserCreate(name="Dmitry", email="test@mail.com", password="12345678")
 
 print(user)

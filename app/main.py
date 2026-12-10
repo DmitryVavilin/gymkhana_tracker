@@ -6,15 +6,21 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.users import router as users_router
-from app.api.trainings import router as trainings_router
+from fastapi.staticfiles import StaticFiles
+
 from app.api.athletes import router as athletes_router
+from app.api.trainings import router as trainings_router
+from app.api.users import router as users_router
 
 app = FastAPI(
     title="Gymkhana Tracker",
     description="Motorcycle Gymkhana Training API",
-    version="0.1.0"
+    version="0.1.0",
 )
+
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

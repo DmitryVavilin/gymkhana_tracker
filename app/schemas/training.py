@@ -6,6 +6,7 @@
 """
 
 from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -24,9 +25,9 @@ class TrainingResponse(BaseModel):
     description: str | None
     user_id: int
 
-    model_config = {
-        "from_attributes": True
-    }
+    model_config = {"from_attributes": True}
+
+
 class TrainingUpdate(BaseModel):
     title: str
     date: datetime

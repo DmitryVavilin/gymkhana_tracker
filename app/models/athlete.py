@@ -1,4 +1,3 @@
-
 """
 Модель спортивного профиля.
 
@@ -7,11 +6,15 @@
 """
 
 from datetime import date
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, Date, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class AthleteProfile(Base):
@@ -20,14 +23,10 @@ class AthleteProfile(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        unique=True,
-        nullable=False
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
     )
 
-    user: Mapped["User"] = relationship(
-        back_populates="athlete_profile"
-    )
+    user: Mapped["User"] = relationship(back_populates="athlete_profile")
 
     surname: Mapped[str | None] = mapped_column(String(100))
     date_of_birth: Mapped[date | None] = mapped_column(Date)
@@ -35,18 +34,12 @@ class AthleteProfile(Base):
     photo_url: Mapped[str | None] = mapped_column(String(500))
 
     # Настройки приватности
-    surname_public: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False
-    )
+    surname_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     date_of_birth_public: Mapped[bool] = mapped_column(
         Boolean, default=False, nullable=False
     )
 
-    city_public: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False
-    )
+    city_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    stats_public: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False
-    )
+    stats_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
