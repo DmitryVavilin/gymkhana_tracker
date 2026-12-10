@@ -257,6 +257,49 @@ if (isAdmin) {
 }
 
 
+  // Кнопка удаления для администратора
+if (isAdmin) {
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Удалить";
+
+    deleteButton.addEventListener("click", async function() {
+        const confirmed = confirm("Удалить эту тренировку?");
+
+        if (!confirmed) {
+            return;
+        }
+
+        const token = localStorage.getItem("access_token");
+
+        try {
+            const response = await fetch(
+                `http://127.0.0.1:8000/trainings/${training.id}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Не удалось удалить тренировку");
+            }
+
+            await loadTrainings();
+
+            alert("Тренировка успешно удалена!");
+
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+
+    trainingElement.appendChild(deleteButton);
+}
+
     trainingElement.appendChild(title);
     trainingElement.appendChild(date);
     trainingElement.appendChild(location);
