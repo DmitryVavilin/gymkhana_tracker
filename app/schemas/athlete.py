@@ -14,7 +14,6 @@ class AthleteProfileUpdate(BaseModel):
     surname: str | None = None
     date_of_birth: date | None = None
     city: str | None = None
-    photo_url: str | None = None
 
     surname_public: bool | None = None
     date_of_birth_public: bool | None = None

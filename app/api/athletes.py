@@ -58,7 +58,7 @@ def update_my_athlete_profile(
 
     update_data = profile_data.model_dump(exclude_unset=True)
 
-    nullable_fields = {"surname", "date_of_birth", "city", "photo_url"}
+    nullable_fields = {"surname", "date_of_birth", "city"}
 
     for field, value in update_data.items():
         if value is not None or field in nullable_fields:
@@ -66,7 +66,6 @@ def update_my_athlete_profile(
 
     db.commit()
     db.refresh(profile)
-
 
     return profile
 
@@ -138,9 +137,9 @@ async def upload_athlete_photo(
     old_photo_url = profile.photo_url
 
     format_extensions = {
-    "JPEG": ".jpg",
-    "PNG": ".png",
-    "WEBP": ".webp",
+        "JPEG": ".jpg",
+        "PNG": ".png",
+        "WEBP": ".webp",
     }
 
     contents = await file.read()
