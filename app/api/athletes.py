@@ -113,3 +113,41 @@ def get_public_athlete_profile(
         "photo_url": profile.photo_url,
         "stats_public": profile.stats_public
     }
+
+
+@router.get("/", response_model=list[AthletePublicResponse])
+def get_all_athletes(
+    db: Session = Depends(get_db)
+):
+    profiles = db.query(AthleteProfile).join(User).order_by(
+        AthleteProfile.id
+    ).all()
+
+    athletes = []
+
+    for profile in profiles:
+        athlete = {
+            "id": profile.id,
+            "name": profile.user.name,
+            "surname": (
+                profile.surname
+                if profile.surname_public
+                else None
+            ),
+            "date_of_birth": (
+                profile.date_of_birth
+                if profile.date_of_birth_public
+                else None
+            ),
+            "city": (
+                profile.city
+                if profile.city_public
+                else None
+            ),
+            "photo_url": profile.photo_url,
+            "stats_public": profile.stats_public
+        }
+
+        athletes.append(athlete)
+
+    return athletes
