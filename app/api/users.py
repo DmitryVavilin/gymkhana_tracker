@@ -9,10 +9,10 @@ from app.dependencies import get_current_user
 from app.auth import create_access_token
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from app.schemas.user import UserCreate, UserResponse, UserLogin, TokenResponse
 from app.database import get_db
 from app.models.user import User
+from app.models.athlete import AthleteProfile
 from app.security import hash_password, verify_password
 
 
@@ -20,6 +20,7 @@ router = APIRouter(
     prefix="/users",
     tags=["Users"]
 )
+
 
 
 @router.post("/", response_model=UserResponse)
@@ -46,10 +47,18 @@ def create_user(
     )
 
     db.add(new_user)
+    db.flush()
+
+    athlete_profile = AthleteProfile(
+        user_id=new_user.id
+    )
+
+    db.add(athlete_profile)
     db.commit()
     db.refresh(new_user)
 
     return new_user
+
 
 
 @router.post("/login", response_model=TokenResponse)
