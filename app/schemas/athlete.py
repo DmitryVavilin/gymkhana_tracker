@@ -37,3 +37,13 @@ class AthleteProfileResponse(BaseModel):
     stats_public: bool
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AthletePublicResponse(BaseModel):
+    id: int
+    name: str
+    surname: str | None = None
+    date_of_birth: date | None = None
+    city: str | None = None
+    photo_url: str | None = None
+    stats_public: bool

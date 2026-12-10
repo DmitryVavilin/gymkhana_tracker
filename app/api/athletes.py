@@ -7,7 +7,7 @@ API спортивных профилей.
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
+from app.schemas.athlete import AthletePublicResponse
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User
@@ -75,3 +75,41 @@ def update_my_athlete_profile(
     db.refresh(profile)
 
     return profile
+
+
+@router.get("/{athlete_id}", response_model=AthletePublicResponse)
+def get_public_athlete_profile(
+    athlete_id: int,
+    db: Session = Depends(get_db)
+):
+    profile = db.query(AthleteProfile).join(User).filter(
+        AthleteProfile.id == athlete_id
+    ).first()
+
+    if not profile:
+        raise HTTPException(
+            status_code=404,
+            detail="Athlete profile not found"
+        )
+
+    return {
+        "id": profile.id,
+        "name": profile.user.name,
+        "surname": (
+            profile.surname
+            if profile.surname_public
+            else None
+        ),
+        "date_of_birth": (
+            profile.date_of_birth
+            if profile.date_of_birth_public
+            else None
+        ),
+        "city": (
+            profile.city
+            if profile.city_public
+            else None
+        ),
+        "photo_url": profile.photo_url,
+        "stats_public": profile.stats_public
+    }
