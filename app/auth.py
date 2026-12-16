@@ -1,3 +1,4 @@
+
 """
 Модуль авторизации приложения.
 
@@ -5,11 +6,19 @@
 и определяет срок их действия.
 """
 
+import os
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from dotenv import load_dotenv
 
-SECRET_KEY = "gymkhana_tracker_secret_key_change_later"
+load_dotenv()
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY is not configured in .env")
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
