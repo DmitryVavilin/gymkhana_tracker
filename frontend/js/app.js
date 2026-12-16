@@ -1,3 +1,40 @@
+// Адрес backend
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+// Универсальная функция запросов к API
+async function apiRequest(path, options = {}) {
+    const token = localStorage.getItem("access_token");
+
+    const headers = {
+        ...options.headers
+    };
+
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    if (options.body && !(options.body instanceof FormData)) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    const response = await fetch(
+        `${API_BASE_URL}${path}`,
+        {
+            ...options,
+            headers
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.detail || "Ошибка обращения к серверу");
+    }
+
+    return data;
+}
+
+
 let isAdmin = false;
 const loginForm = document.getElementById("login-form");
 const message = document.getElementById("message");
@@ -41,27 +78,16 @@ loginForm.addEventListener("submit", async function(event) {
     const password = document.getElementById("password").value;
 
     try {
-        const response = await fetch("http://127.0.0.1:8000/users/login", {
+        const data = await apiRequest("/users/login", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
             body: JSON.stringify({
                 email: email,
                 password: password
             })
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Ошибка авторизации");
-        }
-
-        // Сохраняем токен
         localStorage.setItem("access_token", data.access_token);
 
-        // Получаем данные пользователя
         await loadUser();
 
     } catch (error) {
@@ -73,28 +99,15 @@ loginForm.addEventListener("submit", async function(event) {
 
 // Получение информации о пользователе
 async function loadUser() {
-    const token = localStorage.getItem("access_token");
-
-    const response = await fetch("http://127.0.0.1:8000/users/me", {
-        headers: {
-            "Authorization": `Bearer ${token}`
-        }
-    });
-
-    const user = await response.json();
-
-    if (!response.ok) {
-        throw new Error(user.detail || "Не удалось получить пользователя");
-    }
+    const user = await apiRequest("/users/me");
 
     // Заполняем личный кабинет
     userName.textContent = user.name;
     userEmail.textContent = user.email;
     userRole.textContent = user.role;
 
-
-    // Проверяем, является ли пользователь администратором
-   isAdmin = user.role === "admin";
+    // Проверяем роль пользователя
+    isAdmin = user.role === "admin";
 
     // Показываем кнопку создания только администратору
     showTrainingFormButton.hidden = !isAdmin;
@@ -102,9 +115,8 @@ async function loadUser() {
     // Переключаем интерфейс
     authSection.hidden = true;
     dashboard.hidden = false;
-
-    // Показываем тренировки и загружаем их
     trainingsSection.hidden = false;
+
     await loadTrainings();
 }
 
@@ -114,8 +126,6 @@ async function loadUser() {
 trainingForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const token = localStorage.getItem("access_token");
-
     const trainingData = {
         title: trainingTitle.value,
         date: new Date(trainingDate.value).toISOString(),
@@ -123,32 +133,20 @@ trainingForm.addEventListener("submit", async function(event) {
         description: trainingDescription.value
     };
 
-    // Определяем метод и адрес запроса
     const isEditing = editingTrainingId !== null;
 
-    const url = isEditing
-        ? `http://127.0.0.1:8000/trainings/${editingTrainingId}`
-        : "http://127.0.0.1:8000/trainings/";
+    const path = isEditing
+        ? `/trainings/${editingTrainingId}`
+        : "/trainings/";
 
     const method = isEditing ? "PUT" : "POST";
 
     try {
-        const response = await fetch(url, {
+        await apiRequest(path, {
             method: method,
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            },
             body: JSON.stringify(trainingData)
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.detail || "Не удалось сохранить тренировку");
-        }
-
-        // Очищаем форму и сбрасываем режим редактирования
         trainingForm.reset();
         editingTrainingId = null;
         trainingForm.querySelector('button[type="submit"]').textContent = "Сохранить";
@@ -192,21 +190,9 @@ logoutButton.addEventListener("click", function() {
 
 // Получение списка тренировок
 async function loadTrainings() {
-    const token = localStorage.getItem("access_token");
+    const trainings = await apiRequest("/trainings/");
 
-    const response = await fetch("http://127.0.0.1:8000/trainings/", {
-        headers: {
-            "Authorization": `Bearer ${token}`
-        }
-    });
-
-    const trainings = await response.json();
-
-    if (!response.ok) {
-        throw new Error(trainings.detail || "Не удалось загрузить тренировки");
-    }
-
-    // Очищаем предыдущий список
+// Очищаем предыдущий список
 trainingsList.innerHTML = "";
 
 // Перебираем все тренировки
@@ -287,6 +273,7 @@ if (isAdmin) {
             if (!response.ok) {
                 throw new Error(data.detail || "Не удалось удалить тренировку");
             }
+
 
             await loadTrainings();
 
