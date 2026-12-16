@@ -186,9 +186,9 @@ async def upload_athlete_photo(
     if old_photo_url and old_photo_url.startswith("/uploads/athletes/"):
         old_file_path = Path("uploads/athletes") / Path(old_photo_url).name
 
-    try:
-        old_file_path.unlink(missing_ok=True)
-    except OSError:
-        pass
+        try:
+            old_file_path.unlink(missing_ok=True)
+        except OSError:
+            pass
 
     return profile
