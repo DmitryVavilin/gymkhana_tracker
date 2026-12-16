@@ -1,7 +1,7 @@
 """create athlete profiles
 
 Revision ID: 01f172ad0440
-Revises:
+Revises: 1b05273f373d
 Create Date: 2026-12-10 07:58:42.670729
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "01f172ad0440"
-down_revision: str | Sequence[str] | None = None
+down_revision: str | Sequence[str] | None = "1b05273f373d"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
