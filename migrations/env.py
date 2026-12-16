@@ -26,9 +26,7 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from app.database import Base
-from app.models.athlete import AthleteProfile  # noqa: F401
-from app.models.training import Training  # noqa: F401
-from app.models.user import User  # noqa: F401
+from app.models import AthleteProfile, Event, Training, User
 
 target_metadata = Base.metadata
 

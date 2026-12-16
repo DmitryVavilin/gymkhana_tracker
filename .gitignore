@@ -5,3 +5,8 @@ __pycache__/
 .vscode/
 .idea/
 .pytest_cache/
+.DS_Store
+.ruff_cache/
+uploads/
+fake.png
+gymkhana_tracker_audit.zip
