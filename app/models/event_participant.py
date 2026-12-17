@@ -53,6 +53,7 @@ class EventParticipant(Base):
     athlete_profile: Mapped["AthleteProfile"] = relationship()
 
     start_number: Mapped[str] = mapped_column(String(20), nullable=False)
+    place: Mapped[int | None] = mapped_column(Integer)
 
     attendance: Mapped[bool] = mapped_column(
         Boolean,

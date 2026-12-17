@@ -10,3 +10,4 @@ PyJWT[crypto]==2.15.1
 alembic==1.20.1
 python-multipart
 Pillow==13.0.0
+openpyxl==3.1.5
