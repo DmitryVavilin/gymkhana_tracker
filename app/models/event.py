@@ -1,4 +1,3 @@
-
 """
 Модель события.
 
@@ -39,6 +38,15 @@ class Event(Base):
 
     created_by: Mapped[int] = mapped_column(
         ForeignKey("users.id")
+    )
+
+    active_result_import_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "result_imports.id",
+            use_alter=True,
+            name="fk_events_active_result_import_id",
+        ),
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(
