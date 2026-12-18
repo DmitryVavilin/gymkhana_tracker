@@ -10,16 +10,18 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_admin_user, get_current_user
 from app.models.athlete import AthleteProfile
 from app.models.user import User
 from app.schemas.athlete import (
     AthleteProfileResponse,
     AthleteProfileUpdate,
     AthletePublicResponse,
+    AthleteStartNumberUpdate,
 )
 
 router = APIRouter(prefix="/athletes", tags=["Athletes"])
@@ -67,6 +69,37 @@ def update_my_athlete_profile(
     db.commit()
     db.refresh(profile)
 
+    return profile
+
+
+@router.patch("/{athlete_id}/start-number", response_model=AthleteProfileResponse)
+def update_athlete_start_number(
+    athlete_id: int,
+    start_number_data: AthleteStartNumberUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    profile = (
+        db.query(AthleteProfile)
+        .filter(AthleteProfile.id == athlete_id)
+        .first()
+    )
+
+    if not profile:
+        raise HTTPException(status_code=404, detail="Athlete profile not found")
+
+    profile.start_number = start_number_data.start_number
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="This start number is already assigned",
+        )
+
+    db.refresh(profile)
     return profile
 
 

@@ -21,6 +21,10 @@ class AthleteProfileUpdate(BaseModel):
     stats_public: bool | None = None
 
 
+class AthleteStartNumberUpdate(BaseModel):
+    start_number: str | None = None
+
+
 class AthleteProfileResponse(BaseModel):
     id: int
     user_id: int
@@ -29,6 +33,7 @@ class AthleteProfileResponse(BaseModel):
     date_of_birth: date | None
     city: str | None
     photo_url: str | None
+    start_number: str | None
 
     surname_public: bool
     date_of_birth_public: bool

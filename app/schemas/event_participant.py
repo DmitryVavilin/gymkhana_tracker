@@ -21,6 +21,7 @@ class EventParticipantResponse(BaseModel):
     photo_url: str | None
 
     start_number: str
+    place: int | None
     attendance: bool
 
     attempt_1_time: int | None

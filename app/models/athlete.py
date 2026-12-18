@@ -33,6 +33,12 @@ class AthleteProfile(Base):
     city: Mapped[str | None] = mapped_column(String(100))
     photo_url: Mapped[str | None] = mapped_column(String(500))
 
+    start_number: Mapped[str | None] = mapped_column(
+        String(20),
+        unique=True,
+        nullable=True,
+    )
+
     # Настройки приватности
     surname_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

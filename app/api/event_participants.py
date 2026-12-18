@@ -57,6 +57,7 @@ def get_event_participants(
                 "surname": surname if surname_public else None,
                 "photo_url": photo_url,
                 "start_number": participant.start_number,
+                "place": participant.place,
                 "attendance": participant.attendance,
                 "attempt_1_time": participant.attempt_1_time,
                 "attempt_1_penalty": participant.attempt_1_penalty,
