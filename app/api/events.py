@@ -133,10 +133,13 @@ def cancel_event(
             detail="Completed events cannot be cancelled",
         )
 
-    event.status = "cancelled"
-
     if event.status == "cancelled":
-        raise HTTPException(status_code=400, detail="Event is already cancelled")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Event is already cancelled",
+        )
+
+    event.status = "cancelled"
 
     db.commit()
     db.refresh(event)
