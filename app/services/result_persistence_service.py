@@ -278,6 +278,20 @@ def correct_athlete_result(
     try:
         if not corrections:
             raise ValueError("Не переданы поля для исправления.")
+        non_nullable_fields = {
+            "start_number",
+            "attendance",
+            "attempt_1_penalty",
+            "attempt_1_status",
+            "attempt_2_penalty",
+            "attempt_2_status",
+        }
+
+        for field_name, new_value in corrections.items():
+            if new_value is None and field_name in non_nullable_fields:
+                raise ValueError(
+                    f"Поле {field_name} не может быть пустым."
+                )
 
         event = db.query(Event).filter(Event.id == event_id).first()
 

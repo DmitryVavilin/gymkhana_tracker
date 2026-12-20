@@ -363,3 +363,32 @@ def test_correct_athlete_result_updates_active_version_and_history(db_session):
     assert first_snapshot.place == 1
     assert first_snapshot.result_time == 1200
     assert first_snapshot.points == Decimal("2.00")
+
+
+def test_correct_athlete_result_rejects_empty_corrections(db_session):
+    with pytest.raises(
+        ValueError,
+        match="Не переданы поля для исправления.",
+    ):
+        correct_athlete_result(
+            db=db_session,
+            event_id=1,
+            athlete_profile_id=1,
+            changed_by=1,
+            corrections={},
+        )
+
+
+def test_correct_athlete_result_rejects_none_for_required_field(db_session):
+    # Проверяем, что NULL запрещён для start_number.
+    with pytest.raises(
+        ValueError,
+        match="Поле start_number не может быть пустым.",
+    ):
+        correct_athlete_result(
+            db=db_session,
+            event_id=1,
+            athlete_profile_id=1,
+            changed_by=1,
+            corrections={"start_number": None},
+        )
