@@ -360,6 +360,53 @@ def test_correct_athlete_result_updates_active_version_and_history(db_session):
     assert first_snapshot.result_time == 1200
     assert first_snapshot.points == Decimal("2.00")
 
+    # Переключаемся на первую версию.
+    restored_first_import = rollback_results(
+        db=db_session,
+        event_id=event.id,
+        version=1,
+    )
+
+    assert restored_first_import.id == first_import.id
+
+    # Возвращаемся ко второй версии с ручными исправлениями.
+    restored_second_import = rollback_results(
+        db=db_session,
+        event_id=event.id,
+        version=2,
+    )
+
+    assert restored_second_import.id == second_import.id
+
+    # Проверяем, что ручные исправления сохранились.
+    db_session.expire_all()
+
+    restored_snapshot = (
+        db_session.query(ResultVersion)
+        .filter(
+            ResultVersion.import_id == second_import.id,
+            ResultVersion.athlete_profile_id == athlete.id,
+        )
+        .one()
+    )
+
+    assert restored_snapshot.place == 2
+    assert restored_snapshot.result_time == 1210
+    assert restored_snapshot.points == Decimal("1.00")
+
+    restored_participant = (
+        db_session.query(EventParticipant)
+        .filter(
+            EventParticipant.event_id == event.id,
+            EventParticipant.athlete_profile_id == athlete.id,
+        )
+        .one()
+    )
+
+    assert restored_participant.place == 2
+    assert restored_participant.result_time == 1210
+    assert restored_participant.points == Decimal("1.00")
+
     # Повторная передача тех же значений не должна создавать историю.
     corrected_again = correct_athlete_result(
         db=db_session,
