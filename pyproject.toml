@@ -1,2 +1,5 @@
 [tool.ruff.lint]
 ignore = ["B008"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
