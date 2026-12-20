@@ -7,9 +7,10 @@ import pytest
 from app.models.athlete import AthleteProfile
 from app.models.event import Event
 from app.models.event_participant import EventParticipant
-from app.models.result import ResultImport, ResultVersion
+from app.models.result import ResultHistory, ResultImport, ResultVersion
 from app.models.user import User
 from app.services.result_persistence_service import (
+    correct_athlete_result,
     rollback_results,
     save_imported_results,
 )
@@ -226,3 +227,139 @@ def test_save_imported_results_creates_full_snapshot(db_session):
             event_id=event.id,
             version=1,
         )
+
+
+def test_correct_athlete_result_updates_active_version_and_history(db_session):
+    user_1 = User(
+        name="Correction Admin",
+        email="correction_admin@example.com",
+        password="test-password",
+        role="admin",
+    )
+    user_2 = User(
+        name="Correction Athlete",
+        email="correction_athlete@example.com",
+        password="test-password",
+        role="user",
+    )
+
+    db_session.add_all([user_1, user_2])
+    db_session.flush()
+
+    athlete = AthleteProfile(
+        user_id=user_2.id,
+        start_number="201",
+    )
+    db_session.add(athlete)
+    db_session.flush()
+
+    event = Event(
+        title="Correction test",
+        event_type="competition",
+        status="planned",
+        date=datetime.now(UTC),
+        location="Samara",
+        created_by=user_1.id,
+    )
+    db_session.add(event)
+    db_session.flush()
+
+    results = [
+        {
+            "athlete_profile_id": athlete.id,
+            "start_number": "201",
+            "place": 1,
+            "attempt_1_time": 1200,
+            "attempt_1_penalty": 0,
+            "attempt_1_status": "OK",
+            "attempt_2_time": 1250,
+            "attempt_2_penalty": 1,
+            "attempt_2_status": "OK",
+            "result_time": 1200,
+            "result_percent": Decimal("100.000"),
+            "points": Decimal("2.00"),
+        }
+    ]
+
+    first_import = save_imported_results(
+        db=db_session,
+        event_id=event.id,
+        uploaded_by=user_1.id,
+        file_name="correction_v1.xlsx",
+        results=results,
+    )
+
+    second_import = save_imported_results(
+        db=db_session,
+        event_id=event.id,
+        uploaded_by=user_1.id,
+        file_name="correction_v2.xlsx",
+        results=results,
+    )
+
+    corrected = correct_athlete_result(
+        db=db_session,
+        event_id=event.id,
+        athlete_profile_id=athlete.id,
+        changed_by=user_1.id,
+        corrections={
+            "place": 2,
+            "result_time": 1210,
+            "points": Decimal("1.00"),
+        },
+    )
+
+    assert corrected.import_id == second_import.id
+    assert corrected.place == 2
+    assert corrected.result_time == 1210
+    assert corrected.points == Decimal("1.00")
+
+    participant = (
+        db_session.query(EventParticipant)
+        .filter(
+            EventParticipant.event_id == event.id,
+            EventParticipant.athlete_profile_id == athlete.id,
+        )
+        .one()
+    )
+
+    assert participant.place == 2
+    assert participant.result_time == 1210
+    assert participant.points == Decimal("1.00")
+
+    history = (
+        db_session.query(ResultHistory)
+        .filter(ResultHistory.result_version_id == corrected.id)
+        .all()
+    )
+
+    assert len(history) == 3
+
+    history_by_field = {item.field_name: item for item in history}
+
+    assert history_by_field["place"].old_value == "1"
+    assert history_by_field["place"].new_value == "2"
+
+    assert history_by_field["result_time"].old_value == "1200"
+    assert history_by_field["result_time"].new_value == "1210"
+
+    assert history_by_field["points"].old_value == "2.00"
+    assert history_by_field["points"].new_value == "1.00"
+
+    for item in history:
+        assert item.changed_by == user_1.id
+        assert item.changed_at is not None
+
+    # Первая версия не должна измениться.
+    first_snapshot = (
+        db_session.query(ResultVersion)
+        .filter(
+            ResultVersion.import_id == first_import.id,
+            ResultVersion.athlete_profile_id == athlete.id,
+        )
+        .one()
+    )
+
+    assert first_snapshot.place == 1
+    assert first_snapshot.result_time == 1200
+    assert first_snapshot.points == Decimal("2.00")
