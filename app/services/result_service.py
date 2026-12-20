@@ -197,7 +197,9 @@ def parse_excel_rows(worksheet):
 
 
 def match_athletes(results, db):
-    """Находит спортсменов по стартовым номерам."""
+    """Находит зарегистрированных спортсменов по стартовым номерам."""
+
+    matched_results = []
 
     for result in results:
         athlete = (
@@ -208,15 +210,14 @@ def match_athletes(results, db):
             .first()
         )
 
+        # Незарегистрированный спортсмен пропускается.
         if athlete is None:
-            raise ValueError(
-                f"Спортсмен со стартовым номером "
-                f"{result['start_number']} не найден."
-            )
+            continue
 
         result["athlete_profile_id"] = athlete.id
+        matched_results.append(result)
 
-    return results
+    return matched_results
 
 
 def prepare_excel_results(file_content: bytes, db):

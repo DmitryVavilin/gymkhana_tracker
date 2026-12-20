@@ -6,14 +6,33 @@ API событий.
 редактирование и отмену тренировок и соревнований.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    UploadFile,
+    status,
+)
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.event import Event
+from app.models.result import ResultImport, ResultVersion
 from app.models.user import User
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.result import (
+    ResultCorrectionRequest,
+    ResultImportResponse,
+    ResultVersionResponse,
+)
+from app.services.result_persistence_service import (
+    correct_athlete_result,
+    rollback_results,
+    save_imported_results,
+)
+from app.services.result_service import prepare_excel_results
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -47,6 +66,69 @@ def get_event(event_id: int, db: Session = Depends(get_db)):
         )
 
     return event
+
+
+@router.get(
+    "/{event_id}/results/versions",
+    response_model=list[ResultImportResponse],
+)
+def get_result_versions(
+    event_id: int,
+    db: Session = Depends(get_db),
+):
+    """Возвращает список всех версий результатов события."""
+
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    return (
+        db.query(ResultImport)
+        .filter(ResultImport.event_id == event_id)
+        .order_by(ResultImport.version)
+        .all()
+    )
+
+
+@router.get(
+    "/{event_id}/results/versions/{version}",
+    response_model=list[ResultVersionResponse],
+)
+def get_result_version(
+    event_id: int,
+    version: int,
+    db: Session = Depends(get_db),
+):
+    """Возвращает результаты конкретной версии импорта."""
+
+    result_import = (
+        db.query(ResultImport)
+        .filter(
+            ResultImport.event_id == event_id,
+            ResultImport.version == version,
+        )
+        .first()
+    )
+
+    if result_import is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Result version not found",
+        )
+
+    return (
+        db.query(ResultVersion)
+        .filter(ResultVersion.import_id == result_import.id)
+        .order_by(
+            ResultVersion.place.asc().nullslast(),
+            ResultVersion.athlete_profile_id,
+        )
+        .all()
+    )
 
 
 @router.post("/", response_model=EventResponse, status_code=201)
@@ -145,3 +227,146 @@ def cancel_event(
     db.refresh(event)
 
     return event
+
+
+@router.post("/{event_id}/results/import")
+async def import_event_results(
+    event_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    check_event_permission(event, current_user)
+
+    if event.status == "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot import results into a cancelled event",
+        )
+
+    if not file.filename or not file.filename.lower().endswith(".xlsx"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .xlsx files are supported",
+        )
+
+    file_content = await file.read()
+
+    if not file_content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty",
+        )
+
+    try:
+        results = prepare_excel_results(file_content, db)
+
+        result_import = save_imported_results(
+            db=db,
+            event_id=event_id,
+            uploaded_by=current_user.id,
+            file_name=file.filename,
+            results=results,
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        ) from error
+
+    return {
+        "message": "Results imported successfully",
+        "event_id": event_id,
+        "import_id": result_import.id,
+        "version": result_import.version,
+    }
+
+
+@router.post("/{event_id}/results/rollback/{version}")
+def rollback_event_results(
+    event_id: int,
+    version: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found",
+        )
+
+    check_event_permission(event, current_user)
+
+    try:
+        result_import = rollback_results(
+            db=db,
+            event_id=event_id,
+            version=version,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error),
+        ) from error
+
+    return {
+        "message": "Results restored successfully",
+        "event_id": event_id,
+        "import_id": result_import.id,
+        "version": result_import.version,
+    }
+
+
+
+@router.patch(
+    "/{event_id}/results/{athlete_profile_id}",
+    response_model=ResultVersionResponse,
+)
+def correct_event_result(
+    event_id: int,
+    athlete_profile_id: int,
+    corrections: ResultCorrectionRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Исправляет результат спортсмена в активной версии события."""
+
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    check_event_permission(event, current_user)
+
+    correction_data = corrections.model_dump(exclude_unset=True)
+
+    try:
+        result = correct_athlete_result(
+            db=db,
+            event_id=event_id,
+            athlete_profile_id=athlete_profile_id,
+            changed_by=current_user.id,
+            corrections=correction_data,
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        ) from error
+
+    return result
