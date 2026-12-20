@@ -50,30 +50,51 @@
 </section>
 
 <section id="trainings-section" hidden>
-    <h2>Тренировки</h2>
+    <h2>События</h2>
 
     <button id="show-training-form">
         Создать тренировку
     </button>
 
-    <div id="training-form-container" hidden>
-        <h3>Новая тренировка</h3>
+    
+<div id="training-form-container" hidden>
+    <h3>Новое событие</h3>
 
-        <form id="training-form">
-            <input type="text" id="training-title"
-                   placeholder="Название тренировки" required>
+    <form id="training-form">
+        <input
+            type="text"
+            id="training-title"
+            placeholder="Название события"
+            required
+        >
 
-            <input type="datetime-local" id="training-date" required>
+        <select id="training-type" required>
+            <option value="training">Тренировка</option>
+            <option value="competition">Соревнование</option>
+        </select>
 
-            <input type="text" id="training-location"
-                   placeholder="Место проведения" required>
+        <input
+            type="datetime-local"
+            id="training-date"
+            required
+        >
 
-            <textarea id="training-description"
-                      placeholder="Описание тренировки"></textarea>
+        <input
+            type="text"
+            id="training-location"
+            placeholder="Место проведения"
+            required
+        >
 
-            <button type="submit">Сохранить</button>
-        </form>
-    </div>
+        <textarea
+            id="training-description"
+            placeholder="Описание события"
+        ></textarea>
+
+        <button type="submit">Сохранить</button>
+    </form>
+</div>
+
 
     <div id="trainings-list"></div>
 </section>

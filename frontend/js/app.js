@@ -35,7 +35,7 @@ async function apiRequest(path, options = {}) {
 }
 
 
-let isAdmin = false;
+let canManageEvents = false;
 const loginForm = document.getElementById("login-form");
 const message = document.getElementById("message");
 
@@ -60,6 +60,7 @@ const trainingTitle = document.getElementById("training-title");
 const trainingDate = document.getElementById("training-date");
 const trainingLocation = document.getElementById("training-location");
 const trainingDescription = document.getElementById("training-description");
+const trainingType = document.getElementById("training-type");
 
 // ID тренировки, которую сейчас редактируем
 let editingTrainingId = null;
@@ -106,62 +107,50 @@ async function loadUser() {
     userEmail.textContent = user.email;
     userRole.textContent = user.role;
 
-    // Проверяем роль пользователя
-    isAdmin = user.role === "admin";
-
-    // Показываем кнопку создания только администратору
-    showTrainingFormButton.hidden = !isAdmin;
+    canManageEvents = ["admin", "organizer"].includes(user.role);
+    showTrainingFormButton.hidden = !canManageEvents;
 
     // Переключаем интерфейс
     authSection.hidden = true;
     dashboard.hidden = false;
     trainingsSection.hidden = false;
 
-    await loadTrainings();
+    await loadEvents();
 }
 
 
 
-// Создание и редактирование тренировки
+
+// Создание события
 trainingForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const trainingData = {
+    const eventData = {
         title: trainingTitle.value,
+        event_type: trainingType.value,
         date: new Date(trainingDate.value).toISOString(),
         location: trainingLocation.value,
         description: trainingDescription.value
     };
 
-    const isEditing = editingTrainingId !== null;
-
-    const path = isEditing
-        ? `/trainings/${editingTrainingId}`
-        : "/trainings/";
-
-    const method = isEditing ? "PUT" : "POST";
-
     try {
-        await apiRequest(path, {
-            method: method,
-            body: JSON.stringify(trainingData)
+        await apiRequest("/events/", {
+            method: "POST",
+            body: JSON.stringify(eventData)
         });
 
         trainingForm.reset();
-        editingTrainingId = null;
-        trainingForm.querySelector('button[type="submit"]').textContent = "Сохранить";
         trainingFormContainer.hidden = true;
 
-        await loadTrainings();
+        await loadEvents();
 
-        alert(isEditing
-            ? "Тренировка успешно обновлена!"
-            : "Тренировка успешно создана!");
+        alert("Событие успешно создано!");
 
     } catch (error) {
         alert(error.message);
     }
 });
+
 
 
 // Выход из системы
@@ -188,110 +177,56 @@ logoutButton.addEventListener("click", function() {
 });
 
 
-// Получение списка тренировок
-async function loadTrainings() {
-    const trainings = await apiRequest("/trainings/");
 
-// Очищаем предыдущий список
-trainingsList.innerHTML = "";
+async function loadEvents() {
+    const events = await apiRequest("/events/");
 
-// Перебираем все тренировки
-trainings.forEach(function(training) {
-    const trainingElement = document.createElement("div");
+    trainingsList.innerHTML = "";
 
-    const title = document.createElement("h3");
-    title.textContent = training.title;
+    events.forEach(function(event) {
+        const eventElement = document.createElement("div");
 
-    const date = document.createElement("p");
+        const title = document.createElement("h3");
+        title.textContent = event.title;
 
-const formattedDate = new Date(training.date).toLocaleString("ru-RU", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit"
-});
+        const type = document.createElement("p");
+        type.textContent = event.event_type === "training"
+            ? "Тип: Тренировка"
+            : "Тип: Соревнование";
 
-date.textContent = `Дата: ${formattedDate}`;
+        const status = document.createElement("p");
+        const statuses = {
+            planned: "Запланировано",
+            completed: "Завершено",
+            cancelled: "Отменено"
+        };
+        status.textContent = `Статус: ${statuses[event.status] || event.status}`;
 
-    const location = document.createElement("p");
-    location.textContent = `Место: ${training.location}`;
+        const date = document.createElement("p");
+        const formattedDate = new Date(event.date).toLocaleString("ru-RU", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        date.textContent = `Дата: ${formattedDate}`;
 
-    const description = document.createElement("p");
-    description.textContent = training.description || "Описание отсутствует";
+        const location = document.createElement("p");
+        location.textContent = `Место: ${event.location}`;
 
+        const description = document.createElement("p");
+        description.textContent = event.description || "Описание отсутствует";
 
-    // Кнопка редактирования для администратора
-if (isAdmin) {
-    const editButton = document.createElement("button");
-    editButton.textContent = "Редактировать";
+        eventElement.append(
+            title,
+            type,
+            status,
+            date,
+            location,
+            description
+        );
 
-    editButton.addEventListener("click", function() {
-        editingTrainingId = training.id;
-
-        trainingTitle.value = training.title;
-        trainingDate.value = training.date.slice(0, 16);
-        trainingLocation.value = training.location;
-        trainingDescription.value = training.description || "";
-        trainingForm.querySelector('button[type="submit"]').textContent = "Сохранить изменения";
-
-        trainingFormContainer.hidden = false;
-        showTrainingFormButton.scrollIntoView();
+        trainingsList.appendChild(eventElement);
     });
-
-    trainingElement.appendChild(editButton);
-}
-
-
-  // Кнопка удаления для администратора
-if (isAdmin) {
-    const deleteButton = document.createElement("button");
-    deleteButton.textContent = "Удалить";
-
-    deleteButton.addEventListener("click", async function() {
-        const confirmed = confirm("Удалить эту тренировку?");
-
-        if (!confirmed) {
-            return;
-        }
-
-        const token = localStorage.getItem("access_token");
-
-        try {
-            const response = await fetch(
-                `http://127.0.0.1:8000/trainings/${training.id}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        "Authorization": `Bearer ${token}`
-                    }
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.detail || "Не удалось удалить тренировку");
-            }
-
-
-            await loadTrainings();
-
-            alert("Тренировка успешно удалена!");
-
-        } catch (error) {
-            alert(error.message);
-        }
-    });
-
-    trainingElement.appendChild(deleteButton);
-}
-
-    trainingElement.appendChild(title);
-    trainingElement.appendChild(date);
-    trainingElement.appendChild(location);
-    trainingElement.appendChild(description);
-
-    trainingsList.appendChild(trainingElement);
-});
 }
