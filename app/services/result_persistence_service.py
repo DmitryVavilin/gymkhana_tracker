@@ -1,4 +1,3 @@
-
 """
 Сервис сохранения импортированных результатов.
 
@@ -112,9 +111,9 @@ def replace_event_participants(
 ) -> None:
     """Заменяет актуальные результаты участников события."""
 
-    db.query(EventParticipant).filter(
-        EventParticipant.event_id == event_id
-    ).delete(synchronize_session=False)
+    db.query(EventParticipant).filter(EventParticipant.event_id == event_id).delete(
+        synchronize_session=False
+    )
 
     participants = []
 
@@ -222,9 +221,9 @@ def rollback_results(
             .all()
         )
 
-        db.query(EventParticipant).filter(
-            EventParticipant.event_id == event_id
-        ).delete(synchronize_session=False)
+        db.query(EventParticipant).filter(EventParticipant.event_id == event_id).delete(
+            synchronize_session=False
+        )
 
         participants = [
             EventParticipant(
@@ -289,9 +288,7 @@ def correct_athlete_result(
 
         for field_name, new_value in corrections.items():
             if new_value is None and field_name in non_nullable_fields:
-                raise ValueError(
-                    f"Поле {field_name} не может быть пустым."
-                )
+                raise ValueError(f"Поле {field_name} не может быть пустым.")
 
         event = db.query(Event).filter(Event.id == event_id).first()
 
@@ -349,9 +346,7 @@ def correct_athlete_result(
 
         for field_name, new_value in corrections.items():
             if new_value is None and field_name in non_nullable_fields:
-                raise ValueError(
-                    f"Поле {field_name} не может быть пустым."
-                )
+                raise ValueError(f"Поле {field_name} не может быть пустым.")
 
             old_value = getattr(result_version, field_name)
 

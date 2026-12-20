@@ -1,4 +1,3 @@
-
 """
 API событий.
 
@@ -326,7 +325,6 @@ def rollback_event_results(
         "import_id": result_import.id,
         "version": result_import.version,
     }
-
 
 
 @router.patch(

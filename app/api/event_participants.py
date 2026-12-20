@@ -1,4 +1,3 @@
-
 """
 API участников событий.
 
@@ -33,8 +32,13 @@ def get_event_participants(
         raise HTTPException(status_code=404, detail="Event not found")
 
     participants = (
-        db.query(EventParticipant, User.name, AthleteProfile.surname,
-                 AthleteProfile.surname_public, AthleteProfile.photo_url)
+        db.query(
+            EventParticipant,
+            User.name,
+            AthleteProfile.surname,
+            AthleteProfile.surname_public,
+            AthleteProfile.photo_url,
+        )
         .join(
             AthleteProfile,
             EventParticipant.athlete_profile_id == AthleteProfile.id,
@@ -73,4 +77,3 @@ def get_event_participants(
         )
 
     return result
-

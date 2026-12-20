@@ -1,4 +1,3 @@
-
 """
 Pydantic-схемы участников событий.
 
@@ -38,4 +37,3 @@ class EventParticipantResponse(BaseModel):
     points: Decimal | None
 
     model_config = ConfigDict(from_attributes=True)
-

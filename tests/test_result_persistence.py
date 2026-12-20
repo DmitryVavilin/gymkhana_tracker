@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -7,7 +6,7 @@ import pytest
 from app.models.athlete import AthleteProfile
 from app.models.event import Event
 from app.models.event_participant import EventParticipant
-from app.models.result import ResultHistory, ResultImport, ResultVersion
+from app.models.result import ResultHistory, ResultVersion
 from app.models.user import User
 from app.services.result_persistence_service import (
     correct_athlete_result,
@@ -47,7 +46,6 @@ def test_save_imported_results_creates_full_snapshot(db_session):
         location="Samara",
         created_by=user_1.id,
     )
-
 
     db_session.add(event)
     db_session.flush()
@@ -115,8 +113,7 @@ def test_save_imported_results_creates_full_snapshot(db_session):
     assert len(participants) == 2
 
     first_snapshot = next(
-        item for item in snapshots
-        if item.athlete_profile_id == athlete_1.id
+        item for item in snapshots if item.athlete_profile_id == athlete_1.id
     )
 
     assert first_snapshot.start_number == "101"
@@ -126,15 +123,13 @@ def test_save_imported_results_creates_full_snapshot(db_session):
     assert first_snapshot.points == Decimal("2.00")
 
     first_participant = next(
-        item for item in participants
-        if item.athlete_profile_id == athlete_1.id
+        item for item in participants if item.athlete_profile_id == athlete_1.id
     )
 
     assert first_participant.start_number == "101"
     assert first_participant.result_time == 1250
 
-
-        # Выполняем второй импорт с изменёнными результатами.
+    # Выполняем второй импорт с изменёнными результатами.
     updated_results = [dict(result) for result in results]
 
     updated_results[0]["place"] = 2
@@ -212,7 +207,8 @@ def test_save_imported_results_creates_full_snapshot(db_session):
     assert len(restored_participants) == 2
 
     restored_first = next(
-        item for item in restored_participants
+        item
+        for item in restored_participants
         if item.athlete_profile_id == athlete_1.id
     )
 
@@ -363,6 +359,29 @@ def test_correct_athlete_result_updates_active_version_and_history(db_session):
     assert first_snapshot.place == 1
     assert first_snapshot.result_time == 1200
     assert first_snapshot.points == Decimal("2.00")
+
+    # Повторная передача тех же значений не должна создавать историю.
+    corrected_again = correct_athlete_result(
+        db=db_session,
+        event_id=event.id,
+        athlete_profile_id=athlete.id,
+        changed_by=user_1.id,
+        corrections={
+            "place": 2,
+            "result_time": 1210,
+            "points": Decimal("1.00"),
+        },
+    )
+
+    assert corrected_again.id == corrected.id
+
+    history_after_repeat = (
+        db_session.query(ResultHistory)
+        .filter(ResultHistory.result_version_id == corrected.id)
+        .all()
+    )
+
+    assert len(history_after_repeat) == 3
 
 
 def test_correct_athlete_result_rejects_empty_corrections(db_session):

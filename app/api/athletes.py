@@ -79,11 +79,7 @@ def update_athlete_start_number(
     db: Session = Depends(get_db),
     admin: User = Depends(get_admin_user),
 ):
-    profile = (
-        db.query(AthleteProfile)
-        .filter(AthleteProfile.id == athlete_id)
-        .first()
-    )
+    profile = db.query(AthleteProfile).filter(AthleteProfile.id == athlete_id).first()
 
     if not profile:
         raise HTTPException(status_code=404, detail="Athlete profile not found")

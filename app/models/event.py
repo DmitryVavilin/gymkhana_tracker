@@ -22,23 +22,15 @@ class Event(Base):
 
     event_type: Mapped[str] = mapped_column(String(20))
 
-    status: Mapped[str] = mapped_column(
-        String(20),
-        default="planned"
-    )
+    status: Mapped[str] = mapped_column(String(20), default="planned")
 
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     location: Mapped[str] = mapped_column(String(255))
 
-    description: Mapped[str | None] = mapped_column(
-        Text,
-        nullable=True
-    )
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    created_by: Mapped[int] = mapped_column(
-        ForeignKey("users.id")
-    )
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
     active_result_import_id: Mapped[int | None] = mapped_column(
         ForeignKey(
@@ -50,12 +42,11 @@ class Event(Base):
     )
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC)
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC)
+        onupdate=lambda: datetime.now(UTC),
     )

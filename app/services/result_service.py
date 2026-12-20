@@ -1,4 +1,3 @@
-
 """
 Сервис обработки результатов соревнований и тренировок.
 
@@ -42,19 +41,14 @@ REQUIRED_COLUMNS = [
 def validate_excel_headers(worksheet):
     """Проверяет заголовки Excel-файла."""
 
-    headers = [
-        cell.value
-        for cell in worksheet[1]
-    ]
+    headers = [cell.value for cell in worksheet[1]]
 
     if headers != REQUIRED_COLUMNS:
         raise ValueError(
-            "Неверный формат Excel-файла. "
-            "Используйте утверждённый шаблон."
+            "Неверный формат Excel-файла. Используйте утверждённый шаблон."
         )
 
     return True
-
 
 
 def parse_result_time(value):
@@ -77,7 +71,6 @@ def parse_result_time(value):
         raise ValueError(f"Некорректное значение времени: {value}")
 
     return (minutes * 60 + seconds) * 100 + hundredths
-
 
 
 def parse_penalty(value):
@@ -108,9 +101,7 @@ def parse_excel_rows(worksheet):
             continue
 
         if len(row) != len(REQUIRED_COLUMNS):
-            raise ValueError(
-                f"Строка {row_number}: неверное количество колонок."
-            )
+            raise ValueError(f"Строка {row_number}: неверное количество колонок.")
 
         place = int(row[0])
         start_number = str(row[1]).strip()
@@ -127,31 +118,21 @@ def parse_excel_rows(worksheet):
 
         # Проверяем соответствие времени и штрафа.
         if (attempt_1_time is None) != (attempt_1_penalty is None):
-            raise ValueError(
-                f"Строка {row_number}: ошибка в первой попытке."
-            )
+            raise ValueError(f"Строка {row_number}: ошибка в первой попытке.")
 
         if (attempt_2_time is None) != (attempt_2_penalty is None):
-            raise ValueError(
-                f"Строка {row_number}: ошибка во второй попытке."
-            )
+            raise ValueError(f"Строка {row_number}: ошибка во второй попытке.")
 
         # Вычисляем лучшее время с учётом штрафов.
         attempt_results = []
 
         if attempt_1_time is not None:
-            attempt_results.append(
-                attempt_1_time + attempt_1_penalty * 100
-            )
+            attempt_results.append(attempt_1_time + attempt_1_penalty * 100)
 
         if attempt_2_time is not None:
-            attempt_results.append(
-                attempt_2_time + attempt_2_penalty * 100
-            )
+            attempt_results.append(attempt_2_time + attempt_2_penalty * 100)
 
-        expected_best_time = (
-            min(attempt_results) if attempt_results else None
-        )
+        expected_best_time = min(attempt_results) if attempt_results else None
 
         if best_time != expected_best_time:
             raise ValueError(
@@ -160,9 +141,7 @@ def parse_excel_rows(worksheet):
             )
 
         if not start_number:
-            raise ValueError(
-                f"Строка {row_number}: отсутствует стартовый номер."
-            )
+            raise ValueError(f"Строка {row_number}: отсутствует стартовый номер.")
 
         if start_number in seen_start_numbers:
             raise ValueError(
@@ -172,26 +151,21 @@ def parse_excel_rows(worksheet):
 
         seen_start_numbers.add(start_number)
 
-        results.append({
-            "place": place,
-            "start_number": start_number,
-            "points": points,
-
-            "attempt_1_time": attempt_1_time,
-            "attempt_1_penalty": attempt_1_penalty,
-            "attempt_1_status": (
-                "DSQ" if attempt_1_time is None else "OK"
-            ),
-
-            "attempt_2_time": attempt_2_time,
-            "attempt_2_penalty": attempt_2_penalty,
-            "attempt_2_status": (
-                "DSQ" if attempt_2_time is None else "OK"
-            ),
-
-            "result_time": best_time,
-            "result_percent": result_percent,
-        })
+        results.append(
+            {
+                "place": place,
+                "start_number": start_number,
+                "points": points,
+                "attempt_1_time": attempt_1_time,
+                "attempt_1_penalty": attempt_1_penalty,
+                "attempt_1_status": ("DSQ" if attempt_1_time is None else "OK"),
+                "attempt_2_time": attempt_2_time,
+                "attempt_2_penalty": attempt_2_penalty,
+                "attempt_2_status": ("DSQ" if attempt_2_time is None else "OK"),
+                "result_time": best_time,
+                "result_percent": result_percent,
+            }
+        )
 
     return results
 
@@ -204,9 +178,7 @@ def match_athletes(results, db):
     for result in results:
         athlete = (
             db.query(AthleteProfile)
-            .filter(
-                AthleteProfile.start_number == result["start_number"]
-            )
+            .filter(AthleteProfile.start_number == result["start_number"])
             .first()
         )
 

@@ -1,4 +1,3 @@
-
 """
 Модель участника события.
 
@@ -88,11 +87,6 @@ class EventParticipant(Base):
     best_lap_time: Mapped[int | None] = mapped_column(Integer)
     result_time: Mapped[int | None] = mapped_column(Integer)
 
-    result_percent: Mapped[Decimal | None] = mapped_column(
-        Numeric(8, 3)
-    )
+    result_percent: Mapped[Decimal | None] = mapped_column(Numeric(8, 3))
 
-    points: Mapped[Decimal | None] = mapped_column(
-        Numeric(10, 2)
-    )
-
+    points: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))

@@ -1,10 +1,10 @@
-
 """
 Модель импорта результатов.
 
 Хранит информацию о загрузках Excel
 и версиях результатов конкретного события.
 """
+
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -60,7 +60,6 @@ class ResultImport(Base):
         String(255),
         nullable=False,
     )
-
 
 
 class ResultVersion(Base):
@@ -129,19 +128,16 @@ class ResultVersion(Base):
     best_lap_time: Mapped[int | None] = mapped_column(Integer)
     result_time: Mapped[int | None] = mapped_column(Integer)
 
-    result_percent: Mapped[Decimal | None] = mapped_column(
-        Numeric(8, 3)
-    )
+    result_percent: Mapped[Decimal | None] = mapped_column(Numeric(8, 3))
 
-    points: Mapped[Decimal | None] = mapped_column(
-        Numeric(10, 2)
-    )
+    points: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
 
 class ResultHistory(Base):
     """
     История ручных изменений результатов спортсменов.
     """
+
     __tablename__ = "result_history"
 
     id: Mapped[int] = mapped_column(primary_key=True)
