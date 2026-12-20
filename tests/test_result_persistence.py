@@ -2,12 +2,17 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
+
 from app.models.athlete import AthleteProfile
 from app.models.event import Event
 from app.models.event_participant import EventParticipant
 from app.models.result import ResultImport, ResultVersion
 from app.models.user import User
-from app.services.result_persistence_service import save_imported_results
+from app.services.result_persistence_service import (
+    rollback_results,
+    save_imported_results,
+)
 
 
 def test_save_imported_results_creates_full_snapshot(db_session):
@@ -126,3 +131,98 @@ def test_save_imported_results_creates_full_snapshot(db_session):
 
     assert first_participant.start_number == "101"
     assert first_participant.result_time == 1250
+
+
+        # Выполняем второй импорт с изменёнными результатами.
+    updated_results = [dict(result) for result in results]
+
+    updated_results[0]["place"] = 2
+    updated_results[0]["result_time"] = 1240
+    updated_results[0]["points"] = Decimal("1.00")
+
+    updated_results[1]["place"] = 1
+    updated_results[1]["result_time"] = 1230
+    updated_results[1]["points"] = Decimal("2.00")
+
+    second_import = save_imported_results(
+        db=db_session,
+        event_id=event.id,
+        uploaded_by=user_1.id,
+        file_name="results_v2.xlsx",
+        results=updated_results,
+    )
+
+    # Проверяем номер второго импорта.
+    assert second_import.version == 2
+
+    # Первая версия должна остаться неизменной.
+    db_session.expire_all()
+
+    first_snapshot = (
+        db_session.query(ResultVersion)
+        .filter(
+            ResultVersion.import_id == result_import.id,
+            ResultVersion.athlete_profile_id == athlete_1.id,
+        )
+        .one()
+    )
+
+    assert first_snapshot.place == 1
+    assert first_snapshot.result_time == 1250
+    assert first_snapshot.points == Decimal("2.00")
+
+    # Вторая версия должна содержать новые результаты.
+    second_snapshot = (
+        db_session.query(ResultVersion)
+        .filter(
+            ResultVersion.import_id == second_import.id,
+            ResultVersion.athlete_profile_id == athlete_1.id,
+        )
+        .one()
+    )
+
+    assert second_snapshot.place == 2
+    assert second_snapshot.result_time == 1240
+    assert second_snapshot.points == Decimal("1.00")
+
+    # Активной должна стать вторая версия.
+    db_session.refresh(event)
+    assert event.active_result_import_id == second_import.id
+    # Возвращаемся к первой версии.
+    restored_import = rollback_results(
+        db=db_session,
+        event_id=event.id,
+        version=1,
+    )
+
+    assert restored_import.id == result_import.id
+
+    db_session.refresh(event)
+
+    assert event.active_result_import_id == result_import.id
+
+    # Проверяем восстановленные актуальные результаты.
+    restored_participants = (
+        db_session.query(EventParticipant)
+        .filter(EventParticipant.event_id == event.id)
+        .all()
+    )
+
+    assert len(restored_participants) == 2
+
+    restored_first = next(
+        item for item in restored_participants
+        if item.athlete_profile_id == athlete_1.id
+    )
+
+    assert restored_first.place == 1
+    assert restored_first.result_time == 1250
+    assert restored_first.points == Decimal("2.00")
+
+    # Повторный откат на уже активную версию должен вызвать ошибку.
+    with pytest.raises(ValueError, match="Эта версия уже активна."):
+        rollback_results(
+            db=db_session,
+            event_id=event.id,
+            version=1,
+        )

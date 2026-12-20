@@ -93,13 +93,10 @@ def db_session(test_engine):
     connection = test_engine.connect()
     transaction = connection.begin()
 
-    session = Session(bind=connection)
-    session.begin_nested()
-
-    @event.listens_for(session, "after_transaction_end")
-    def restart_savepoint(session, ended_transaction):
-        if ended_transaction.nested and not session.in_nested_transaction():
-            session.begin_nested()
+    session = Session(
+        bind=connection,
+        join_transaction_mode="create_savepoint",
+    )
 
     yield session
 
