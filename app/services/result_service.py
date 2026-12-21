@@ -4,7 +4,7 @@
 Отвечает за чтение и предварительную обработку Excel-файлов.
 """
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 
 from openpyxl import load_workbook
@@ -51,23 +51,27 @@ def validate_excel_headers(worksheet):
     return True
 
 
-def parse_result_time(value):
+def parse_result_time(value, allow_empty=False):
     """Преобразует время MM:SS:сотые в целое число сотых секунды."""
 
     if value is None or str(value).strip() == "":
+        if allow_empty:
+            return None
+        raise ValueError("Время попытки не указано.")
+
+    value = str(value).strip().upper()
+
+    if value == "DSQ":
         return None
 
-    if str(value).strip().upper() in ("DSQ", "-"):
-        return None
-
-    parts = str(value).strip().split(":")
+    parts = value.split(":")
 
     if len(parts) != 3:
         raise ValueError(f"Некорректный формат времени: {value}")
 
     minutes, seconds, hundredths = map(int, parts)
 
-    if not 0 <= seconds <= 59 or not 0 <= hundredths <= 99:
+    if minutes < 0 or not 0 <= seconds <= 59 or not 0 <= hundredths <= 99:
         raise ValueError(f"Некорректное значение времени: {value}")
 
     return (minutes * 60 + seconds) * 100 + hundredths
@@ -76,15 +80,23 @@ def parse_result_time(value):
 def parse_penalty(value):
     """Преобразует количество ошибок в штрафные секунды."""
 
-    if str(value).strip() == "-":
+    if value is None or str(value).strip() == "":
+        raise ValueError("Количество ошибок не указано.")
+
+    text = str(value).strip()
+
+    if text == "-":
         return None
 
-    penalty = int(value)
-
-    if penalty < 0:
+    try:
+        numeric = Decimal(text)
+    except InvalidOperation:
         raise ValueError(f"Некорректное количество ошибок: {value}")
 
-    return penalty
+    if numeric != numeric.to_integral_value() or numeric < 0:
+        raise ValueError(f"Некорректное количество ошибок: {value}")
+
+    return int(numeric)
 
 
 def parse_excel_rows(worksheet):
@@ -113,7 +125,7 @@ def parse_excel_rows(worksheet):
         attempt_2_time = parse_result_time(row[5])
         attempt_2_penalty = parse_penalty(row[6])
 
-        best_time = parse_result_time(row[7])
+        best_time = parse_result_time(row[7], allow_empty=True)
         result_percent = Decimal(str(row[8]))
 
         # Проверяем соответствие времени и штрафа.
