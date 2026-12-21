@@ -36,6 +36,8 @@ async function apiRequest(path, options = {}) {
 
 
 let canManageEvents = false;
+let currentUser = null;
+let editingEventId = null;
 const loginForm = document.getElementById("login-form");
 const message = document.getElementById("message");
 
@@ -61,14 +63,28 @@ const trainingDate = document.getElementById("training-date");
 const trainingLocation = document.getElementById("training-location");
 const trainingDescription = document.getElementById("training-description");
 const trainingType = document.getElementById("training-type");
+const trainingFormTitle = document.getElementById("training-form-title");
+const saveEventButton = document.getElementById("save-event-button");
 
 // ID тренировки, которую сейчас редактируем
 let editingTrainingId = null;
 
-// Открытие и закрытие формы создания тренировки
+
+// Открытие и закрытие формы создания события
 showTrainingFormButton.addEventListener("click", function() {
-    trainingFormContainer.hidden = !trainingFormContainer.hidden;
+    if (trainingFormContainer.hidden) {
+        editingEventId = null;
+        trainingForm.reset();
+
+        trainingFormTitle.textContent = "Новое событие";
+        saveEventButton.textContent = "Создать событие";
+
+        trainingFormContainer.hidden = false;
+    } else {
+        trainingFormContainer.hidden = true;
+    }
 });
+
 
 
 // Авторизация пользователя
@@ -101,6 +117,7 @@ loginForm.addEventListener("submit", async function(event) {
 // Получение информации о пользователе
 async function loadUser() {
     const user = await apiRequest("/users/me");
+    currentUser = user;
 
     // Заполняем личный кабинет
     userName.textContent = user.name;
@@ -121,7 +138,8 @@ async function loadUser() {
 
 
 
-// Создание события
+
+// Создание и редактирование события
 trainingForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
@@ -134,23 +152,32 @@ trainingForm.addEventListener("submit", async function(event) {
     };
 
     try {
-        await apiRequest("/events/", {
-            method: "POST",
-            body: JSON.stringify(eventData)
-        });
+        if (editingEventId === null) {
+            await apiRequest("/events/", {
+                method: "POST",
+                body: JSON.stringify(eventData)
+            });
+
+            alert("Событие успешно создано!");
+        } else {
+            await apiRequest(`/events/${editingEventId}`, {
+                method: "PATCH",
+                body: JSON.stringify(eventData)
+            });
+
+            alert("Событие успешно обновлено!");
+        }
 
         trainingForm.reset();
         trainingFormContainer.hidden = true;
+        editingEventId = null;
 
         await loadEvents();
-
-        alert("Событие успешно создано!");
 
     } catch (error) {
         alert(error.message);
     }
 });
-
 
 
 // Выход из системы
@@ -177,7 +204,6 @@ logoutButton.addEventListener("click", function() {
 });
 
 
-
 async function loadEvents() {
     const events = await apiRequest("/events/");
 
@@ -185,22 +211,27 @@ async function loadEvents() {
 
     events.forEach(function(event) {
         const eventElement = document.createElement("div");
+        eventElement.classList.add("event-card");
 
         const title = document.createElement("h3");
         title.textContent = event.title;
 
         const type = document.createElement("p");
+        type.classList.add("event-type");
         type.textContent = event.event_type === "training"
-            ? "Тип: Тренировка"
-            : "Тип: Соревнование";
+            ? "Тренировка"
+            : "Соревнование";
 
-        const status = document.createElement("p");
+        const status = document.createElement("span");
+        status.classList.add("event-status", `status-${event.status}`);
+
         const statuses = {
             planned: "Запланировано",
             completed: "Завершено",
             cancelled: "Отменено"
         };
-        status.textContent = `Статус: ${statuses[event.status] || event.status}`;
+
+        status.textContent = statuses[event.status] || event.status;
 
         const date = document.createElement("p");
         const formattedDate = new Date(event.date).toLocaleString("ru-RU", {
@@ -216,6 +247,7 @@ async function loadEvents() {
         location.textContent = `Место: ${event.location}`;
 
         const description = document.createElement("p");
+        description.classList.add("event-description");
         description.textContent = event.description || "Описание отсутствует";
 
         eventElement.append(
@@ -226,6 +258,70 @@ async function loadEvents() {
             location,
             description
         );
+
+        const canManage = currentUser && (
+            currentUser.role === "admin"
+            || (
+                currentUser.role === "organizer"
+                && event.created_by === currentUser.id
+            )
+        );
+
+        if (canManage) {
+            const actions = document.createElement("div");
+            actions.classList.add("event-actions");
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Редактировать";
+            editButton.addEventListener("click", function() {
+                editingEventId = event.id;
+
+                trainingTitle.value = event.title;
+                trainingType.value = event.event_type;
+                trainingDate.value = new Date(event.date)
+                    .toISOString()
+                    .slice(0, 16);
+                trainingLocation.value = event.location;
+                trainingDescription.value = event.description || "";
+
+                trainingFormTitle.textContent = "Редактирование события";
+                saveEventButton.textContent = "Сохранить изменения";
+
+                trainingFormContainer.hidden = false;
+            });
+
+            actions.appendChild(editButton);
+
+            if (event.status === "planned") {
+                const cancelButton = document.createElement("button");
+                cancelButton.textContent = "Отменить событие";
+
+                cancelButton.addEventListener("click", async function() {
+                    const confirmed = confirm(
+                        "Вы действительно хотите отменить это событие?"
+                    );
+
+                    if (!confirmed) {
+                        return;
+                    }
+
+                    try {
+                        await apiRequest(`/events/${event.id}/cancel`, {
+                            method: "POST"
+                        });
+
+                        await loadEvents();
+                        alert("Событие отменено.");
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
+
+                actions.appendChild(cancelButton);
+            }
+
+            eventElement.appendChild(actions);
+        }
 
         trainingsList.appendChild(eventElement);
     });

@@ -1,70 +1,294 @@
 
+/* ===== Основные настройки ===== */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+:root {
+    --bg: #10141c;
+    --surface: #191f2b;
+    --surface-light: #222b3a;
+    --border: #303b4d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3182f6;
+    --accent-hover: #1d6fe5;
+}
+
 body {
     font-family: Arial, sans-serif;
-    background-color: #f4f6f8;
-    color: #222;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
 }
+
+/* ===== Шапка ===== */
 
 header {
-    background-color: #1e293b;
-    color: white;
-    padding: 20px;
+    background: #151b26;
+    border-bottom: 1px solid var(--border);
+    padding: 22px 30px;
 }
+
+header h1 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+/* ===== Основная область ===== */
 
 main {
-    max-width: 1000px;
-    margin: 40px auto;
+    max-width: 1200px;
+    margin: 35px auto;
     padding: 20px;
-}
-
-#auth-section {
-    max-width: 400px;
-    margin: 50px auto;
-    padding: 30px;
-    background-color: white;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 h2 {
+    font-size: 24px;
     margin-bottom: 25px;
+}
+
+h3 {
+    font-size: 19px;
+    margin-bottom: 18px;
+}
+
+/* ===== Авторизация ===== */
+
+#auth-section {
+    max-width: 420px;
+    margin: 80px auto;
+    padding: 35px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+#auth-section h2 {
     text-align: center;
+    margin-bottom: 30px;
 }
 
 #login-form {
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 16px;
 }
 
-input {
-    padding: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 16px;
+/* ===== Формы ===== */
+
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 13px 15px;
+    background: #111722;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
 }
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--accent);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #64748b;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+/* ===== Кнопки ===== */
 
 button {
-    padding: 12px;
-    background-color: #2563eb;
+    padding: 12px 18px;
+    background: var(--accent);
     color: white;
     border: none;
-    border-radius: 6px;
-    font-size: 16px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
 }
 
 button:hover {
-    background-color: #1d4ed8;
+    background: var(--accent-hover);
+    transform: translateY(-1px);
 }
+
+button:active {
+    transform: translateY(0);
+}
+
+/* ===== Личный кабинет ===== */
+
+#dashboard-section {
+    background: var(--surface);
+    padding: 25px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 25px;
+}
+
+#user-info {
+    color: var(--muted);
+    line-height: 1.8;
+}
+
+/* ===== События ===== */
+
+#trainings-section {
+    background: var(--surface);
+    padding: 25px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+#trainings-section h2 {
+    text-align: left;
+}
+
+#show-training-form {
+    margin-bottom: 20px;
+}
+
+#training-form-container {
+    background: var(--surface-light);
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+#training-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* ===== Карточки событий ===== */
+
+#trainings-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+#trainings-list > div {
+    background: var(--surface-light);
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    line-height: 1.7;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+#trainings-list > div:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+}
+
+/* ===== Сообщения ===== */
 
 #message {
     margin-top: 15px;
     text-align: center;
+    color: var(--muted);
+}
+
+/* ===== Адаптация под телефон ===== */
+
+@media (max-width: 600px) {
+    header {
+        padding: 18px;
+    }
+
+    header h1 {
+        font-size: 21px;
+    }
+
+    main {
+        margin: 15px auto;
+        padding: 12px;
+    }
+
+    #auth-section {
+        margin: 35px auto;
+        padding: 25px 20px;
+    }
+
+    #dashboard-section,
+    #trainings-section {
+        padding: 18px;
+    }
+
+    #trainings-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+/* ===== Улучшенные карточки событий ===== */
+
+.event-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-card h3 {
+    margin-bottom: 0;
+    font-size: 19px;
+    color: var(--text);
+}
+
+.event-type {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.event-status {
+    align-self: flex-start;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-planned {
+    background: rgba(34, 197, 94, 0.15);
+    color: #4ade80;
+}
+
+.status-completed {
+    background: rgba(49, 130, 246, 0.15);
+    color: #60a5fa;
+}
+
+.status-cancelled {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}
+
+.event-description {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
 }
