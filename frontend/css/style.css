@@ -292,3 +292,525 @@ button:active {
     font-size: 14px;
     line-height: 1.6;
 }
+
+
+/* Таблица результатов */
+.event-results {
+    margin-top: 18px;
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: #1e232b;
+    border: 1px solid #343c48;
+}
+
+/* Таблица */
+.event-results table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    color: #e5e7eb;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Заголовки */
+.event-results th {
+    background: #293442;
+    color: #9fc5ff;
+    font-weight: 600;
+    padding: 14px 12px;
+    white-space: nowrap;
+    border-bottom: 2px solid #3b82f6;
+}
+
+/* Ячейки */
+.event-results td {
+    padding: 12px;
+    border-bottom: 1px solid #343c48;
+    white-space: nowrap;
+}
+
+/* Чередование строк */
+.event-results tbody tr:nth-child(even) {
+    background: #252c36;
+}
+
+/* Наведение */
+.event-results tbody tr:hover {
+    background: #34445a;
+    transition: background 0.15s ease;
+}
+
+/* Первое место */
+.event-results tbody tr:first-child td:first-child {
+    color: #facc15;
+    font-weight: 700;
+}
+
+/* Очки */
+.event-results tbody td:nth-child(3) {
+    color: #60a5fa;
+    font-weight: 700;
+}
+
+/* Лучшее время */
+.event-results tbody td:nth-child(8) {
+    font-weight: 700;
+    color: #86efac;
+}
+
+/* DSQ */
+.event-results td {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Кнопка открытия результатов */
+.event-card > button {
+    margin-top: 12px;
+}
+
+/* Прокрутка таблицы на телефоне */
+@media (max-width: 768px) {
+    .event-results {
+        border-radius: 8px;
+    }
+
+    .event-results table {
+        font-size: 13px;
+        min-width: 800px;
+    }
+
+    .event-results th,
+    .event-results td {
+        padding: 10px 8px;
+    }
+}
+
+
+/* =========================================
+   GYMKHANA TRACKER — MODERN DARK UI
+   ========================================= */
+
+:root {
+    --bg: #0b0e13;
+    --surface: #141922;
+    --surface-light: #1b2330;
+    --border: #293344;
+    --text: #edf2f8;
+    --muted: #8d9bad;
+    --accent: #3987ff;
+    --accent-hover: #2474ec;
+}
+
+/* Основной фон */
+body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    background:
+        radial-gradient(ellipse at top, #172235 0%, transparent 55%),
+        var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+}
+
+/* Верхняя панель */
+header {
+    background: rgba(15, 20, 29, 0.94);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 36px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(14px);
+}
+
+header h1 {
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -0.7px;
+}
+
+/* Основная область */
+main {
+    max-width: 1320px;
+    margin: 35px auto;
+    padding: 20px 28px;
+}
+
+h2 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 24px;
+}
+
+h3 {
+    font-size: 19px;
+    font-weight: 650;
+}
+
+/* Личный кабинет */
+#dashboard {
+    background: linear-gradient(135deg, #192435, #141922);
+    border: 1px solid #34445c;
+    border-radius: 14px;
+    padding: 26px;
+    margin-bottom: 28px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+}
+
+#dashboard p {
+    color: var(--muted);
+    margin: 7px 0;
+}
+
+#dashboard span {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* Раздел событий */
+#trainings-section {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+/* Карточки событий */
+#trainings-list {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 320px), 1fr)
+    );
+    gap: 20px;
+}
+
+.event-card {
+    background: linear-gradient(145deg, #1a2230, #141a24);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    gap: 13px;
+    transition: border-color 0.2s, transform 0.2s,
+        box-shadow 0.2s;
+}
+
+.event-card:hover {
+    border-color: #426da9;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.event-card h3 {
+    font-size: 20px;
+    letter-spacing: -0.3px;
+}
+
+.event-type {
+    color: #70aaff;
+}
+
+.event-description {
+    color: var(--muted);
+}
+
+/* Кнопки */
+button {
+    background: var(--accent);
+    border-radius: 8px;
+    padding: 11px 17px;
+    font-size: 14px;
+    font-weight: 650;
+    transition: background 0.2s, transform 0.2s;
+}
+
+button:hover {
+    background: var(--accent-hover);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #70aaff;
+    outline-offset: 2px;
+}
+
+#logout-button {
+    margin-top: 15px;
+    background: #293548;
+}
+
+#logout-button:hover {
+    background: #394b64;
+}
+
+/* Кнопки управления событиями */
+.event-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 8px;
+}
+
+.event-actions button {
+    font-size: 13px;
+    padding: 9px 13px;
+}
+
+/* Форма события */
+#training-form-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 25px;
+}
+
+#training-form {
+    max-width: 650px;
+}
+
+/* Поля ввода */
+input,
+select,
+textarea {
+    background: #0e141e;
+    border: 1px solid #303d50;
+    border-radius: 8px;
+    color: var(--text);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--accent);
+}
+
+/* Авторизация */
+#auth-section {
+    background: linear-gradient(145deg, #192435, #141922);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+/* Таблица результатов — сохраняем тёмную тему */
+.event-results {
+    background: #111823;
+    border-color: #303d50;
+}
+
+.event-results th {
+    background: #202c3c;
+}
+
+.event-results tbody tr:hover {
+    background: #2a3a50;
+}
+
+/* Мобильная версия */
+@media (max-width: 600px) {
+    header {
+        padding: 17px 20px;
+    }
+
+    main {
+        margin: 15px auto;
+        padding: 12px;
+    }
+
+    #dashboard {
+        padding: 20px;
+    }
+
+    .event-card {
+        padding: 17px;
+    }
+}
+
+
+/* ===== Боковая панель и новая структура ===== */
+
+[hidden] {
+    display: none !important;
+}
+
+.topbar {
+    height: 72px;
+    padding: 0 30px;
+    display: flex;
+    align-items: center;
+    background: #111720;
+    border-bottom: 1px solid #293344;
+}
+
+.topbar-brand h1 {
+    font-size: 21px;
+    margin: 0;
+}
+
+.topbar-brand span {
+    display: block;
+    margin-top: 4px;
+    color: #8492a6;
+    font-size: 12px;
+}
+
+.app-layout {
+    display: flex;
+    min-height: calc(100vh - 72px);
+}
+
+.sidebar {
+    width: 240px;
+    min-width: 240px;
+    padding: 25px 16px;
+    background: #111720;
+    border-right: 1px solid #293344;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-heading {
+    padding: 0 12px;
+    margin-bottom: 14px;
+    color: #718096;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 8px;
+    color: #aab6c7;
+    text-decoration: none;
+    font-size: 14px;
+    transition: background 0.2s, color 0.2s;
+}
+
+.nav-link:hover {
+    background: #1b2635;
+    color: #ffffff;
+}
+
+.nav-link.active {
+    background: rgba(57, 135, 255, 0.15);
+    color: #65a5ff;
+}
+
+.nav-icon {
+    width: 20px;
+    text-align: center;
+    font-size: 18px;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 18px 12px 0;
+    border-top: 1px solid #293344;
+    color: #718096;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.sidebar-footer small {
+    display: block;
+    margin-top: 6px;
+    color: #536176;
+    font-size: 11px;
+    letter-spacing: 0;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 30px;
+}
+
+#dashboard,
+#trainings-section {
+    margin-bottom: 24px;
+    padding: 25px;
+    background: #141b25;
+    border: 1px solid #293344;
+    border-radius: 12px;
+}
+
+#dashboard p {
+    margin-bottom: 10px;
+    color: #aab6c7;
+}
+
+/* Авторизация: без бокового меню */
+body:has(#auth-section:not([hidden])) .sidebar {
+    display: none;
+}
+
+body:has(#auth-section:not([hidden])) .app-layout {
+    display: block;
+}
+
+body:has(#auth-section:not([hidden])) .main-content {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+
+/* Мобильная версия */
+@media (max-width: 768px) {
+    .app-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+        border-right: none;
+        border-bottom: 1px solid #293344;
+    }
+
+    .sidebar-heading,
+    .sidebar-footer {
+        display: none;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+    }
+
+    .nav-link {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .main-content {
+        padding: 16px;
+    }
+
+    .topbar {
+        padding: 0 18px;
+    }
+}
+
+
+/* По умолчанию выделяем события */
+body:not(:has(#dashboard:target)):not(:has(#trainings-section:target))
+.nav-link[href="#trainings-section"] {
+    background: rgba(57, 135, 255, 0.15);
+    color: #65a5ff;
+}
