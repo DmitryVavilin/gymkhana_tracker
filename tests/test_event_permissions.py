@@ -146,3 +146,24 @@ def test_admin_can_correct_foreign_event(db_session, api_client):
 
     assert response.status_code == 200
     assert response.json()["place"] == 2
+
+
+def test_regular_user_cannot_correct_event(db_session, api_client):
+    _, athlete, event = create_event_with_result(db_session)
+
+    regular_user = User(
+        name="Regular User",
+        email="regular_user_permissions@example.com",
+        password="test-password",
+        role="user",
+    )
+    db_session.add(regular_user)
+    db_session.flush()
+
+    with api_client(regular_user) as client:
+        response = client.patch(
+            f"/events/{event.id}/results/{athlete.id}",
+            json={"place": 2},
+        )
+
+    assert response.status_code == 403
