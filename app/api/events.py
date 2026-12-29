@@ -74,6 +74,7 @@ def get_event(event_id: int, db: Session = Depends(get_db)):
 def get_result_versions(
     event_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Возвращает список всех версий результатов события."""
 
@@ -84,6 +85,8 @@ def get_result_versions(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Event not found",
         )
+
+    check_event_permission(event, current_user)
 
     return (
         db.query(ResultImport)
@@ -101,8 +104,19 @@ def get_result_version(
     event_id: int,
     version: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Возвращает результаты конкретной версии импорта."""
+
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    check_event_permission(event, current_user)
 
     result_import = (
         db.query(ResultImport)

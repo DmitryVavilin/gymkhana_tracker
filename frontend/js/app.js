@@ -382,8 +382,8 @@ async function loadEvents() {
                                 participant.place ?? "—",
                                 participant.start_number ?? "—",
                                 participant.points != null
-                                ? Math.round(participant.points)
-                                : "—",
+                                    ? Math.round(participant.points)
+                                    : "—",
 
                                 formatTime(
                                     participant.attempt_1_time,
@@ -425,6 +425,79 @@ async function loadEvents() {
             );
 
             eventElement.append(resultsButton, resultsContainer);
+
+            // =====================================
+            // ИСТОРИЯ ВЕРСИЙ РЕЗУЛЬТАТОВ
+            // =====================================
+
+            if (
+                currentUser &&
+                (
+                    currentUser.role === "admin" ||
+                    (
+                        currentUser.role === "organizer" &&
+                        event.created_by === currentUser.id
+                    )
+                )
+            ) {
+                const versionsButton = document.createElement("button");
+                versionsButton.textContent = "История импортов";
+
+                const versionsContainer = document.createElement("div");
+                versionsContainer.classList.add("event-versions");
+                versionsContainer.hidden = true;
+
+                versionsButton.addEventListener(
+                    "click",
+                    async function() {
+                        versionsContainer.hidden = !versionsContainer.hidden;
+
+                        if (versionsContainer.hidden) {
+                            return;
+                        }
+
+                        try {
+                            const versions = await apiRequest(
+                                `/events/${event.id}/results/versions`
+                            );
+
+                            versionsContainer.innerHTML = "";
+
+                            if (versions.length === 0) {
+                                versionsContainer.textContent =
+                                    "Импорты результатов ещё не выполнялись.";
+                                return;
+                            }
+
+                            const title = document.createElement("h4");
+                            title.textContent = "История загрузок";
+
+                            const list = document.createElement("ul");
+
+                            versions.forEach(function(version) {
+                                const item = document.createElement("li");
+
+                                const uploadedAt = new Date(
+                                    version.uploaded_at
+                                ).toLocaleString("ru-RU");
+
+                                item.textContent =
+                                    `Версия №${version.version} — ` +
+                                    `${version.file_name} — ${uploadedAt}`;
+
+                                list.appendChild(item);
+                            });
+
+                            versionsContainer.append(title, list);
+
+                        } catch (error) {
+                            versionsContainer.textContent = error.message;
+                        }
+                    }
+                );
+
+                eventElement.append(versionsButton, versionsContainer);
+            }
 
 
             // =====================================
