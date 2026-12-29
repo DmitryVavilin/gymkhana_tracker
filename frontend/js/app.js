@@ -459,6 +459,7 @@ async function loadEvents() {
                         versionsContainer.hidden = !versionsContainer.hidden;
 
                         if (versionsContainer.hidden) {
+                            historicalResultsContainer.hidden = true;
                             return;
                         }
 
