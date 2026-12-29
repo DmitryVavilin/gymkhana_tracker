@@ -55,6 +55,78 @@ function formatTime(time, status) {
 }
 
 
+function renderResultsTable(participants) {
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const tbody = document.createElement("tbody");
+
+    const header = document.createElement("tr");
+
+    const columns = [
+        "№",
+        "Участник",
+        "Очки",
+        "Попытка 1",
+        "Штраф 1",
+        "Попытка 2",
+        "Штраф 2",
+        "Лучшее время",
+        "% от лидера"
+    ];
+
+    columns.forEach(function(column) {
+        const th = document.createElement("th");
+        th.textContent = column;
+        header.appendChild(th);
+    });
+
+    thead.appendChild(header);
+    table.append(thead, tbody);
+
+    participants.forEach(function(participant) {
+        const row = document.createElement("tr");
+
+        const bothDsq =
+            participant.attempt_1_status === "DSQ" &&
+            participant.attempt_2_status === "DSQ";
+
+        const values = [
+            participant.place ?? "—",
+            participant.start_number ?? "—",
+            participant.points != null
+                ? Math.round(participant.points)
+                : "—",
+            formatTime(
+                participant.attempt_1_time,
+                participant.attempt_1_status
+            ),
+            participant.attempt_1_penalty ?? "—",
+            formatTime(
+                participant.attempt_2_time,
+                participant.attempt_2_status
+            ),
+            participant.attempt_2_penalty ?? "—",
+            formatTime(
+                participant.result_time,
+                bothDsq ? "DSQ" : null
+            ),
+            participant.result_percent ?? "—"
+        ];
+
+        values.forEach(function(value) {
+            const td = document.createElement("td");
+            td.textContent = value;
+            row.appendChild(td);
+        });
+
+        tbody.appendChild(row);
+    });
+
+    return table;
+}
+
+
+
 // Глобальные переменные
 let canManageEvents = false;
 let currentUser = null;
@@ -344,79 +416,9 @@ async function loadEvents() {
                             return;
                         }
 
-                        const table = document.createElement("table");
-                        const thead = document.createElement("thead");
-                        const tbody = document.createElement("tbody");
-
-                        const header = document.createElement("tr");
-
-                        const columns = [
-                            "№",
-                            "Участник",
-                            "Очки",
-                            "Попытка 1",
-                            "Штраф 1",
-                            "Попытка 2",
-                            "Штраф 2",
-                            "Лучшее время",
-                            "% от лидера"
-                        ];
-
-                        columns.forEach(function(column) {
-                            const th = document.createElement("th");
-                            th.textContent = column;
-                            header.appendChild(th);
-                        });
-
-                        thead.appendChild(header);
-                        table.append(thead, tbody);
-
-                        participants.forEach(function(participant) {
-                            const row = document.createElement("tr");
-
-                            const bothDsq =
-                                participant.attempt_1_status === "DSQ" &&
-                                participant.attempt_2_status === "DSQ";
-
-                            const values = [
-                                participant.place ?? "—",
-                                participant.start_number ?? "—",
-                                participant.points != null
-                                    ? Math.round(participant.points)
-                                    : "—",
-
-                                formatTime(
-                                    participant.attempt_1_time,
-                                    participant.attempt_1_status
-                                ),
-
-                                participant.attempt_1_penalty ?? "—",
-
-                                formatTime(
-                                    participant.attempt_2_time,
-                                    participant.attempt_2_status
-                                ),
-
-                                participant.attempt_2_penalty ?? "—",
-
-                                formatTime(
-                                    participant.result_time,
-                                    bothDsq ? "DSQ" : null
-                                ),
-
-                                participant.result_percent ?? "—"
-                            ];
-
-                            values.forEach(function(value) {
-                                const td = document.createElement("td");
-                                td.textContent = value;
-                                row.appendChild(td);
-                            });
-
-                            tbody.appendChild(row);
-                        });
-
-                        resultsContainer.appendChild(table);
+                        resultsContainer.appendChild(
+                            renderResultsTable(participants)
+                        );
 
                     } catch (error) {
                         resultsContainer.textContent = error.message;
@@ -446,6 +448,10 @@ async function loadEvents() {
                 const versionsContainer = document.createElement("div");
                 versionsContainer.classList.add("event-versions");
                 versionsContainer.hidden = true;
+
+                const historicalResultsContainer = document.createElement("div");
+                historicalResultsContainer.classList.add("historical-results");
+                historicalResultsContainer.hidden = true;
 
                 versionsButton.addEventListener(
                     "click",
@@ -485,6 +491,40 @@ async function loadEvents() {
                                     `Версия №${version.version} — ` +
                                     `${version.file_name} — ${uploadedAt}`;
 
+                                item.style.cursor = "pointer";
+
+                                item.addEventListener("click", async function() {
+                                    try {
+                                        const participants = await apiRequest(
+                                            `/events/${event.id}/results/versions/${version.version}`
+                                        );
+
+                                        historicalResultsContainer.innerHTML = "";
+                                        historicalResultsContainer.hidden = false;
+
+                                        const historyTitle = document.createElement("h4");
+                                        historyTitle.textContent =
+                                            `Результаты версии №${version.version}`;
+
+                                        historicalResultsContainer.appendChild(historyTitle);
+
+                                        if (participants.length === 0) {
+                                            historicalResultsContainer.append(
+                                                "В этой версии нет результатов."
+                                            );
+                                            return;
+                                        }
+
+                                        historicalResultsContainer.appendChild(
+                                            renderResultsTable(participants)
+                                        );
+
+                                    } catch (error) {
+                                        historicalResultsContainer.textContent = error.message;
+                                        historicalResultsContainer.hidden = false;
+                                    }
+                                });
+
                                 list.appendChild(item);
                             });
 
@@ -496,7 +536,11 @@ async function loadEvents() {
                     }
                 );
 
-                eventElement.append(versionsButton, versionsContainer);
+                eventElement.append(
+                    versionsButton,
+                    versionsContainer,
+                    historicalResultsContainer
+                );
             }
 
 
