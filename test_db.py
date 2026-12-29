@@ -5,10 +5,8 @@
 и создание таблиц на основе SQLAlchemy-моделей.
 """
 
+import app.models  # noqa: F401
 from app.database import Base, engine
-from app.models.athlete import AthleteProfile  # noqa: F401
-from app.models.training import Training  # noqa: F401
-from app.models.user import User  # noqa: F401
 
 print("Подключение к базе:", engine.url.database)
 

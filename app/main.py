@@ -11,7 +11,6 @@ from fastapi.staticfiles import StaticFiles
 from app.api.athletes import router as athletes_router
 from app.api.event_participants import router as event_participants_router
 from app.api.events import router as events_router
-from app.api.trainings import router as trainings_router
 from app.api.users import router as users_router
 
 app = FastAPI(
@@ -32,7 +31,6 @@ app.add_middleware(
 )
 
 app.include_router(users_router)
-app.include_router(trainings_router)
 app.include_router(athletes_router)
 app.include_router(events_router)
 app.include_router(event_participants_router)

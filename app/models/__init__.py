@@ -14,5 +14,4 @@ from app.models.result import (
 from app.models.result import (
     ResultVersion as ResultVersion,
 )
-from app.models.training import Training as Training
 from app.models.user import User as User
