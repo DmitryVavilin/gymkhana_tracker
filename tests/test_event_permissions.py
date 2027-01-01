@@ -10,7 +10,10 @@ from app.main import app
 from app.models.athlete import AthleteProfile
 from app.models.event import Event
 from app.models.user import User
-from app.services.result_persistence_service import save_imported_results
+from app.services.result_persistence_service import (
+    correct_athlete_result,
+    save_imported_results,
+)
 
 
 @pytest.fixture
@@ -165,5 +168,115 @@ def test_regular_user_cannot_correct_event(db_session, api_client):
             f"/events/{event.id}/results/{athlete.id}",
             json={"place": 2},
         )
+
+    assert response.status_code == 403
+
+
+def test_athlete_result_history_returns_manual_corrections(
+    db_session,
+    api_client,
+):
+    organizer, athlete, event = create_event_with_result(db_session)
+
+    correct_athlete_result(
+        db=db_session,
+        event_id=event.id,
+        athlete_profile_id=athlete.id,
+        changed_by=organizer.id,
+        corrections={"place": 2},
+    )
+
+    with api_client(organizer) as client:
+        response = client.get(f"/events/{event.id}/results/{athlete.id}/history")
+
+    assert response.status_code == 200
+
+    history = response.json()
+
+    assert len(history) == 1
+    assert history[0]["field_name"] == "place"
+    assert history[0]["old_value"] == "1"
+    assert history[0]["new_value"] == "2"
+    assert history[0]["changed_by"] == organizer.id
+    assert history[0]["changed_at"] is not None
+
+
+def test_organizer_can_view_edited_athletes(db_session, api_client):
+    organizer, athlete, event = create_event_with_result(db_session)
+
+    correct_athlete_result(
+        db=db_session,
+        event_id=event.id,
+        athlete_profile_id=athlete.id,
+        changed_by=organizer.id,
+        corrections={"place": 2},
+    )
+
+    with api_client(organizer) as client:
+        response = client.get(f"/events/{event.id}/results/edited-athletes")
+
+    assert response.status_code == 200
+    assert response.json() == [athlete.id]
+
+
+def test_admin_can_view_edited_athletes(db_session, api_client):
+    organizer, athlete, event = create_event_with_result(db_session)
+
+    correct_athlete_result(
+        db=db_session,
+        event_id=event.id,
+        athlete_profile_id=athlete.id,
+        changed_by=organizer.id,
+        corrections={"place": 2},
+    )
+
+    admin = User(
+        name="Administrator",
+        email="admin_edited_athletes@example.com",
+        password="test-password",
+        role="admin",
+    )
+    db_session.add(admin)
+    db_session.flush()
+
+    with api_client(admin) as client:
+        response = client.get(f"/events/{event.id}/results/edited-athletes")
+
+    assert response.status_code == 200
+    assert response.json() == [athlete.id]
+
+
+def test_foreign_organizer_cannot_view_edited_athletes(db_session, api_client):
+    _, _, event = create_event_with_result(db_session)
+
+    another_organizer = User(
+        name="Another Organizer",
+        email="another_edited_athletes@example.com",
+        password="test-password",
+        role="organizer",
+    )
+    db_session.add(another_organizer)
+    db_session.flush()
+
+    with api_client(another_organizer) as client:
+        response = client.get(f"/events/{event.id}/results/edited-athletes")
+
+    assert response.status_code == 403
+
+
+def test_regular_user_cannot_view_edited_athletes(db_session, api_client):
+    _, _, event = create_event_with_result(db_session)
+
+    regular_user = User(
+        name="Regular User",
+        email="user_edited_athletes@example.com",
+        password="test-password",
+        role="user",
+    )
+    db_session.add(regular_user)
+    db_session.flush()
+
+    with api_client(regular_user) as client:
+        response = client.get(f"/events/{event.id}/results/edited-athletes")
 
     assert response.status_code == 403

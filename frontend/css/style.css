@@ -814,3 +814,12 @@ body:not(:has(#dashboard:target)):not(:has(#trainings-section:target))
     background: rgba(57, 135, 255, 0.15);
     color: #65a5ff;
 }
+
+/* Поля редактирования результатов */
+.event-results td input {
+    width: 100px;
+    min-width: 80px;
+    padding: 8px;
+    font-size: 13px;
+    text-align: center;
+}

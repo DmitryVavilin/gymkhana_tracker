@@ -55,12 +55,15 @@ function formatTime(time, status) {
 }
 
 
-function renderResultsTable(participants) {
+function renderResultsTable(
+    participants,
+    editedAthleteIds = [],
+    canEditResults = false,
+    eventId = null
+) {
     const table = document.createElement("table");
     const thead = document.createElement("thead");
     const tbody = document.createElement("tbody");
-
-    const header = document.createElement("tr");
 
     const columns = [
         "№",
@@ -71,8 +74,12 @@ function renderResultsTable(participants) {
         "Попытка 2",
         "Штраф 2",
         "Лучшее время",
-        "% от лидера"
+        "% от лидера",
+        "Изменения",
+        ...(canEditResults ? ["Действия"] : [])
     ];
+
+    const header = document.createElement("tr");
 
     columns.forEach(function(column) {
         const th = document.createElement("th");
@@ -83,8 +90,25 @@ function renderResultsTable(participants) {
     thead.appendChild(header);
     table.append(thead, tbody);
 
+    // Настройки редактируемых столбцов
+    const fields = [
+        { key: "place", type: "number" },
+        { key: "start_number", type: "text" },
+        { key: "points", type: "number" },
+        { key: "attempt_1_time", type: "time" },
+        { key: "attempt_1_penalty", type: "number" },
+        { key: "attempt_2_time", type: "time" },
+        { key: "attempt_2_penalty", type: "number" },
+        { key: "result_time", type: "time" },
+        { key: "result_percent", type: "number" }
+    ];
+
     participants.forEach(function(participant) {
         const row = document.createElement("tr");
+
+        const wasEdited = editedAthleteIds.includes(
+            participant.athlete_profile_id
+        );
 
         const bothDsq =
             participant.attempt_1_status === "DSQ" &&
@@ -113,13 +137,241 @@ function renderResultsTable(participants) {
             participant.result_percent ?? "—"
         ];
 
+        // Создаём обычные ячейки
         values.forEach(function(value) {
             const td = document.createElement("td");
             td.textContent = value;
             row.appendChild(td);
         });
 
+        // Ячейка с отметкой об изменениях
+        const editedCell = document.createElement("td");
+
+        if (wasEdited) {
+            const editedLabel = document.createElement("span");
+            editedLabel.textContent = "Изменён";
+            editedLabel.classList.add("edited-label");
+
+            editedCell.appendChild(editedLabel);
+        }
+
+        row.appendChild(editedCell);
+
+        // Если редактирование недоступно — заканчиваем строку
+        if (!canEditResults) {
+            tbody.appendChild(row);
+            return;
+        }
+
+        const editCell = document.createElement("td");
+        const editButton = document.createElement("button");
+
+        editButton.textContent = "Исправить";
+        editCell.appendChild(editButton);
+        row.appendChild(editCell);
+
         tbody.appendChild(row);
+
+        // Режим редактирования
+        editButton.addEventListener("click", function() {
+            if (editButton.textContent === "Исправить") {
+                fields.forEach(function(field, index) {
+                    const input = document.createElement("input");
+
+                    input.type = "text";
+
+                    if (field.type === "number") {
+                        input.inputMode = "decimal";
+                    }
+
+                    if (field.key === "points" ||
+                        field.key === "result_percent") {
+                        input.step = "any";
+                    }
+
+                    if (field.type === "time") {
+                        input.placeholder = "MM:SS:сотые";
+                        input.value = field.key === "attempt_1_time"
+                            ? formatTime(
+                                participant.attempt_1_time,
+                                participant.attempt_1_status
+                            )
+                            : field.key === "attempt_2_time"
+                                ? formatTime(
+                                    participant.attempt_2_time,
+                                    participant.attempt_2_status
+                                )
+                                : formatTime(
+                                    participant.result_time,
+                                    bothDsq ? "DSQ" : null
+                                );
+                    } else {
+                        input.value = participant[field.key] != null
+                            ? String(participant[field.key])
+                            : "";
+                    }
+
+                    row.children[index].textContent = "";
+                    row.children[index].appendChild(input);
+                });
+
+                editButton.textContent = "Сохранить";
+
+                const cancelButton = document.createElement("button");
+                cancelButton.textContent = "Отмена";
+
+                editCell.appendChild(cancelButton);
+
+                cancelButton.addEventListener("click", function() {
+                    values.forEach(function(value, index) {
+                        row.children[index].textContent = value;
+                    });
+
+                    editCell.innerHTML = "";
+                    editButton.textContent = "Исправить";
+                    editCell.appendChild(editButton);
+                });
+
+                return;
+            }
+
+            // Сохранение изменений
+            async function saveCorrections() {
+                const corrections = {};
+
+                function parseTime(value) {
+                    const normalized = value.trim();
+
+                    if (normalized.toUpperCase() === "DSQ") {
+                        return null;
+                    }
+
+                    const match = normalized.match(
+                        /^(\d{1,2}):(\d{2}):(\d{2})$/
+                    );
+
+                    if (!match) {
+                        throw new Error(
+                            "Время должно быть в формате MM:SS:сотые"
+                        );
+                    }
+
+                    const minutes = Number(match[1]);
+                    const seconds = Number(match[2]);
+                    const hundredths = Number(match[3]);
+
+                    if (seconds > 59 || hundredths > 99) {
+                        throw new Error("Некорректное значение времени");
+                    }
+
+                    return minutes * 6000 +
+                        seconds * 100 +
+                        hundredths;
+                }
+
+                try {
+                    fields.forEach(function(field, index) {
+                        const input = row.children[index].querySelector("input");
+                        const value = input.value.trim();
+
+                        let parsedValue;
+
+                        if (field.type === "time") {
+                            parsedValue = parseTime(value);
+                        } else if (field.key === "start_number") {
+                            parsedValue = value || null;
+                        } else {
+                            parsedValue = value === ""
+                                ? null
+                                : Number(value);
+
+                            if (
+                                parsedValue !== null &&
+                                !Number.isFinite(parsedValue)
+                            ) {
+                                throw new Error(
+                                    "Проверь числовые значения"
+                                );
+                            }
+                        }
+
+                        const originalValue = participant[field.key] ?? null;
+
+                        if (field.key === "attempt_1_time") {
+                            if (value.toUpperCase() === "DSQ") {
+                                corrections.attempt_1_status = "DSQ";
+                                corrections.attempt_1_time = null;
+                            } else {
+                                corrections.attempt_1_status = "OK";
+                                corrections.attempt_1_time = parsedValue;
+                            }
+                        } else if (field.key === "attempt_2_time") {
+                            if (value.toUpperCase() === "DSQ") {
+                                corrections.attempt_2_status = "DSQ";
+                                corrections.attempt_2_time = null;
+                            } else {
+                                corrections.attempt_2_status = "OK";
+                                corrections.attempt_2_time = parsedValue;
+                            }
+                        } else if (
+                            parsedValue !== originalValue &&
+                            !(parsedValue === null && originalValue === null)
+                        ) {
+                            corrections[field.key] = parsedValue;
+                        }
+                    });
+
+                    // Убираем статусы, если соответствующее время не менялось
+                    if (
+                        corrections.attempt_1_time === undefined
+                    ) {
+                        delete corrections.attempt_1_status;
+                    }
+
+                    if (
+                        corrections.attempt_2_time === undefined
+                    ) {
+                        delete corrections.attempt_2_status;
+                    }
+
+                    if (Object.keys(corrections).length === 0) {
+                        alert("Изменений нет.");
+                        return;
+                    }
+
+                    await apiRequest(
+                        `/events/${eventId}/results/${participant.athlete_profile_id}`,
+                        {
+                            method: "PATCH",
+                            body: JSON.stringify(corrections)
+                        }
+                    );
+
+                    // Загружаем обновлённые результаты
+                    const updatedParticipants = await apiRequest(
+                        `/events/${eventId}/participants/`
+                    );
+
+                    const updatedEditedAthleteIds = await apiRequest(
+                        `/events/${eventId}/results/edited-athletes`
+                    );
+
+                    const updatedTable = renderResultsTable(
+                        updatedParticipants,
+                        updatedEditedAthleteIds,
+                        canEditResults,
+                        eventId
+                    );
+
+                    table.replaceWith(updatedTable);
+
+                } catch (error) {
+                    alert(error.message);
+                }
+            }
+
+            saveCorrections();
+        });
     });
 
     return table;
@@ -315,6 +567,17 @@ async function loadEvents() {
             const eventElement = document.createElement("div");
             eventElement.classList.add("event-card");
 
+            // Проверяем, может ли пользователь редактировать результаты
+            const canEditResults =
+                currentUser &&
+                (
+                    currentUser.role === "admin" ||
+                    (
+                        currentUser.role === "organizer" &&
+                        event.created_by === currentUser.id
+                    )
+                );
+
             // Название
             const title = document.createElement("h3");
             title.textContent = event.title;
@@ -407,6 +670,17 @@ async function loadEvents() {
                             `/events/${event.id}/participants/`
                         );
 
+                        let editedAthleteIds = [];
+
+                        if (currentUser.role === "admin" || (
+                            currentUser.role === "organizer" &&
+                            event.created_by === currentUser.id
+                        )) {
+                            editedAthleteIds = await apiRequest(
+                                `/events/${event.id}/results/edited-athletes`
+                            );
+                        }
+
                         resultsContainer.innerHTML = "";
 
                         if (participants.length === 0) {
@@ -417,9 +691,13 @@ async function loadEvents() {
                         }
 
                         resultsContainer.appendChild(
-                            renderResultsTable(participants)
+                            renderResultsTable(
+                                participants,
+                                editedAthleteIds,
+                                canEditResults,
+                                event.id
+                            )
                         );
-
                     } catch (error) {
                         resultsContainer.textContent = error.message;
                     }
@@ -428,6 +706,7 @@ async function loadEvents() {
 
             eventElement.append(resultsButton, resultsContainer);
 
+        
             // =====================================
             // ИСТОРИЯ ВЕРСИЙ РЕЗУЛЬТАТОВ
             // =====================================

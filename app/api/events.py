@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.event import Event
-from app.models.result import ResultImport, ResultVersion
+from app.models.result import ResultHistory, ResultImport, ResultVersion
 from app.models.user import User
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
 from app.schemas.result import (
@@ -142,6 +142,82 @@ def get_result_version(
         )
         .all()
     )
+
+
+@router.get(
+    "/{event_id}/results/{athlete_profile_id}/history",
+)
+def get_athlete_result_history(
+    event_id: int,
+    athlete_profile_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Возвращает историю ручных изменений результата спортсмена."""
+
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    check_event_permission(event, current_user)
+
+    history = (
+        db.query(ResultHistory)
+        .join(ResultVersion)
+        .filter(
+            ResultVersion.athlete_profile_id == athlete_profile_id,
+            ResultVersion.import_id.in_(
+                db.query(ResultImport.id).filter(ResultImport.event_id == event_id)
+            ),
+        )
+        .order_by(ResultHistory.changed_at.desc())
+        .all()
+    )
+
+    return [
+        {
+            "field_name": item.field_name,
+            "old_value": item.old_value,
+            "new_value": item.new_value,
+            "changed_by": item.changed_by,
+            "changed_at": item.changed_at,
+        }
+        for item in history
+    ]
+
+
+@router.get("/{event_id}/results/edited-athletes")
+def get_edited_athletes(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Возвращает ID спортсменов с ручными исправлениями."""
+
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found",
+        )
+
+    check_event_permission(event, current_user)
+
+    edited_athletes = (
+        db.query(ResultVersion.athlete_profile_id)
+        .join(ResultHistory)
+        .join(ResultImport)
+        .filter(ResultImport.event_id == event_id)
+        .distinct()
+        .all()
+    )
+
+    return [athlete_id for (athlete_id,) in edited_athletes]
 
 
 @router.post("/", response_model=EventResponse, status_code=201)
