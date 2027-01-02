@@ -385,12 +385,10 @@ let currentUser = null;
 let editingEventId = null;
 
 
-// Элементы авторизации
-const loginForm = document.getElementById("login-form");
-const message = document.getElementById("message");
-
-const authSection = document.getElementById("auth-section");
+// Элементы личного кабинета
 const dashboard = document.getElementById("dashboard");
+const profileSection = document.getElementById("profile-section");
+const profileNavLink = document.getElementById("profile-nav-link");
 
 const userName = document.getElementById("user-name");
 const userEmail = document.getElementById("user-email");
@@ -402,6 +400,222 @@ const logoutButton = document.getElementById("logout-button");
 // Элементы раздела событий
 const trainingsSection = document.getElementById("trainings-section");
 const trainingsList = document.getElementById("trainings-list");
+
+
+// Элементы календаря
+const calendarYearsView = document.getElementById("calendar-years-view");
+const calendarYears = document.getElementById("calendar-years");
+
+const calendarMonthsView = document.getElementById("calendar-months-view");
+const calendarMonths = document.getElementById("calendar-months");
+const calendarSelectedYear = document.getElementById("calendar-selected-year");
+
+const calendarMonthView = document.getElementById("calendar-month-view");
+const calendarGrid = document.getElementById("calendar-grid");
+const calendarMonthLabel = document.getElementById("calendar-month-label");
+const selectedDateTitle = document.getElementById("selected-date-title");
+
+const backToYearsButton = document.getElementById("back-to-years");
+const backToMonthsButton = document.getElementById("back-to-months");
+
+
+// Отображение годов, в которых есть события
+function renderCalendarYears() {
+    calendarYears.innerHTML = "";
+
+    const years = [
+        ...new Set(
+            allEvents.map(event => new Date(event.date).getFullYear())
+        )
+    ].sort((a, b) => b - a);
+
+    if (years.length === 0) {
+        calendarYears.textContent = "Событий пока нет.";
+        return;
+    }
+
+    years.forEach(year => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-year-button";
+        button.textContent = year;
+
+        button.addEventListener("click", () => {
+            selectedYear = year;
+            calendarSelectedYear.textContent = year;
+
+            calendarYearsView.hidden = true;
+            calendarMonthsView.hidden = false;
+
+            renderCalendarMonths();
+        });
+
+        calendarYears.appendChild(button);
+    });
+}
+
+
+// Отображение месяцев, в которых есть события
+function renderCalendarMonths() {
+    calendarMonths.innerHTML = "";
+
+    const months = [
+        ...new Set(
+            allEvents
+                .filter(event =>
+                    new Date(event.date).getFullYear() === selectedYear
+                )
+                .map(event => new Date(event.date).getMonth())
+        )
+    ].sort((a, b) => a - b);
+
+    const monthFormatter = new Intl.DateTimeFormat("ru-RU", {
+        month: "long"
+    });
+
+    months.forEach(monthNumber => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-month-button";
+
+        const monthName = monthFormatter.format(
+            new Date(selectedYear, monthNumber, 1)
+        );
+
+        button.textContent =
+            monthName.charAt(0).toUpperCase() + monthName.slice(1);
+
+        button.addEventListener("click", () => {
+            selectedMonth = monthNumber;
+            selectedDate = null;
+
+            calendarMonthsView.hidden = true;
+            calendarMonthView.hidden = false;
+
+            calendarMonthLabel.textContent =
+                `${button.textContent} ${selectedYear}`;
+
+            selectedDateTitle.textContent = "Выберите дату";
+            trainingsList.innerHTML = "";
+
+            renderCalendarMonth();
+        });
+
+        calendarMonths.appendChild(button);
+    });
+}
+
+
+function renderCalendarMonth() {
+    calendarGrid.innerHTML = "";
+
+    // Первый день месяца
+    const firstDay = new Date(selectedYear, selectedMonth, 1);
+
+    // Количество дней в месяце
+    const daysInMonth = new Date(
+        selectedYear,
+        selectedMonth + 1,
+        0
+    ).getDate();
+
+    // Смещение: понедельник = 0, воскресенье = 6
+    const startOffset = (firstDay.getDay() + 6) % 7;
+
+    // Количество ячеек календаря (4, 5 или 6 недель)
+    const totalCells = Math.ceil(
+        (startOffset + daysInMonth) / 7
+    ) * 7;
+
+    // Даты, на которые приходятся события
+    const eventDates = new Set(
+        allEvents
+            .filter(event => {
+                const date = new Date(event.date);
+
+                return (
+                    date.getFullYear() === selectedYear &&
+                    date.getMonth() === selectedMonth
+                );
+            })
+            .map(event => getDateKey(new Date(event.date)))
+    );
+
+    for (let i = 0; i < totalCells; i++) {
+        const day = i - startOffset + 1;
+
+        // Пустые ячейки перед первым и после последнего дня
+        if (day < 1 || day > daysInMonth) {
+            const emptyCell = document.createElement("div");
+            emptyCell.className = "calendar-empty-day";
+            calendarGrid.appendChild(emptyCell);
+            continue;
+        }
+
+        const date = new Date(selectedYear, selectedMonth, day);
+        const dateKey = getDateKey(date);
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-day-button";
+        button.textContent = day;
+
+        button.setAttribute("aria-label", date.toLocaleDateString("ru-RU"));
+
+        // Отмечаем даты с событиями
+        if (eventDates.has(dateKey)) {
+            button.classList.add("has-events");
+
+            const marker = document.createElement("span");
+            marker.className = "calendar-event-marker";
+            button.appendChild(marker);
+        }
+
+        // Выделяем выбранную дату
+        if (selectedDate && getDateKey(selectedDate) === dateKey) {
+            button.classList.add("selected");
+        }
+
+        // Выбор даты
+        button.addEventListener("click", () => {
+            selectedDate = date;
+
+            renderCalendarMonth();
+            loadEvents(false);
+        });
+
+        calendarGrid.appendChild(button);
+    }
+}
+
+
+// Состояние календаря
+let allEvents = [];
+let selectedYear = null;
+let selectedMonth = null;
+let selectedDate = null;
+
+// Формат даты для сравнения событий
+function getDateKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+// Возврат к выбору годов
+backToYearsButton.addEventListener("click", function() {
+    calendarMonthsView.hidden = true;
+    calendarYearsView.hidden = false;
+});
+
+// Возврат к выбору месяцев
+backToMonthsButton.addEventListener("click", function() {
+    calendarMonthView.hidden = true;
+    calendarMonthsView.hidden = false;
+});
+
 
 const showTrainingFormButton =
     document.getElementById("show-training-form");
@@ -441,31 +655,7 @@ showTrainingFormButton.addEventListener("click", function() {
 });
 
 
-// Авторизация пользователя
-loginForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
 
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    try {
-        const data = await apiRequest("/users/login", {
-            method: "POST",
-            body: JSON.stringify({
-                email: email,
-                password: password
-            })
-        });
-
-        localStorage.setItem("access_token", data.access_token);
-
-        await loadUser();
-
-    } catch (error) {
-        message.textContent = error.message;
-        message.style.color = "red";
-    }
-});
 
 
 // Получение информации о пользователе
@@ -473,6 +663,7 @@ async function loadUser() {
     const user = await apiRequest("/users/me");
 
     currentUser = user;
+    profileNavLink.hidden = false;
 
     userName.textContent = user.name;
     userEmail.textContent = user.email;
@@ -482,9 +673,6 @@ async function loadUser() {
 
     showTrainingFormButton.hidden = !canManageEvents;
 
-    authSection.hidden = true;
-    dashboard.hidden = false;
-    trainingsSection.hidden = false;
 
     await loadEvents();
 }
@@ -537,12 +725,11 @@ logoutButton.addEventListener("click", function() {
     localStorage.removeItem("access_token");
 
     currentUser = null;
+    profileNavLink.hidden = true;
     canManageEvents = false;
     editingEventId = null;
 
-    dashboard.hidden = true;
-    trainingsSection.hidden = true;
-    authSection.hidden = false;
+    showTrainingFormButton.hidden = true;
 
     trainingsList.innerHTML = "";
 
@@ -551,21 +738,70 @@ logoutButton.addEventListener("click", function() {
 
     saveEventButton.textContent = "Создать событие";
 
-    loginForm.reset();
-    message.textContent = "";
+
+    loadEvents();
 });
 
 
 // Загрузка и отображение событий
-async function loadEvents() {
+async function loadEvents(refresh = true) {
     try {
-        const events = await apiRequest("/events/");
+        if (refresh) {
+            allEvents = await apiRequest("/events/");
+            renderCalendarYears();
+        }
+
+
+        const dateKey = selectedDate
+            ? getDateKey(selectedDate)
+            : null;
+
+        if (selectedDate) {
+            selectedDateTitle.textContent = selectedDate.toLocaleDateString(
+                "ru-RU",
+                {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric"
+                }
+            );
+        } else {
+            selectedDateTitle.textContent = "Выберите дату";
+        }
+
+        const selectedEvents = allEvents.filter(
+            event => getDateKey(new Date(event.date)) === dateKey
+        );
 
         trainingsList.innerHTML = "";
 
-        events.forEach(function(event) {
+        if (!selectedDate) {
+            return;
+        }
+
+        if (selectedEvents.length === 0) {
+            trainingsList.textContent = "На эту дату событий нет.";
+            return;
+        }
+
+
+        selectedEvents.forEach(function(event) {
             const eventElement = document.createElement("div");
             eventElement.classList.add("event-card");
+
+            const closeButton = document.createElement("button");
+            closeButton.textContent = "×";
+            closeButton.classList.add("event-card-close");
+            closeButton.type = "button";
+
+            closeButton.addEventListener("click", () => {
+                selectedDate = null;
+                trainingsList.innerHTML = "";
+                selectedDateTitle.textContent = "Выберите дату";
+                renderCalendarMonth();
+            });
+
+            eventElement.appendChild(closeButton);
 
             // Проверяем, может ли пользователь редактировать результаты
             const canEditResults =
@@ -672,10 +908,16 @@ async function loadEvents() {
 
                         let editedAthleteIds = [];
 
-                        if (currentUser.role === "admin" || (
-                            currentUser.role === "organizer" &&
-                            event.created_by === currentUser.id
-                        )) {
+                        if (
+                            currentUser &&
+                            (
+                                currentUser.role === "admin" ||
+                                (
+                                    currentUser.role === "organizer" &&
+                                    event.created_by === currentUser.id
+                                )
+                            )
+                        ) {
                             editedAthleteIds = await apiRequest(
                                 `/events/${event.id}/results/edited-athletes`
                             );
@@ -991,6 +1233,8 @@ async function checkAuth() {
     const token = localStorage.getItem("access_token");
 
     if (!token) {
+        profileNavLink.hidden = true;
+        await loadEvents();
         return;
     }
 
@@ -1000,20 +1244,37 @@ async function checkAuth() {
     } catch (error) {
         localStorage.removeItem("access_token");
 
-        dashboard.hidden = true;
-        authSection.hidden = false;
+        currentUser = null;
+        canManageEvents = false;
+
+        showTrainingFormButton.hidden = true;
+
+        await loadEvents();
     }
 }
 
 checkAuth();
 
 
-// Переключение активного пункта бокового меню
+// Переключение разделов через боковое меню
 const navLinks = document.querySelectorAll(".nav-link");
 
-function updateActiveNav() {
-    const currentHash = window.location.hash || "#trainings-section";
+function navigateToSection() {
+    const currentHash = window.location.hash || "#dashboard";
 
+    // Скрываем все разделы
+    dashboard.hidden = true;
+    trainingsSection.hidden = true;
+    profileSection.hidden = true;
+
+    // Показываем выбранный раздел
+    const activeSection = document.querySelector(currentHash);
+
+    if (activeSection) {
+        activeSection.hidden = false;
+    }
+
+    // Подсвечиваем активный пункт меню
     navLinks.forEach(link => {
         link.classList.toggle(
             "active",
@@ -1022,5 +1283,6 @@ function updateActiveNav() {
     });
 }
 
-window.addEventListener("hashchange", updateActiveNav);
-updateActiveNav();
+window.addEventListener("hashchange", navigateToSection);
+
+navigateToSection();

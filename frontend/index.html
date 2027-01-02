@@ -14,6 +14,11 @@
             <h1>Gymkhana Tracker</h1>
             <span>Motorcycle Gymkhana Platform</span>
         </div>
+        <div class="topbar-actions">
+            <a href="login.html" class="auth-link">
+                Войти / Авторизация
+            </a>
+        </div>
     </header>
 
     <div class="app-layout">
@@ -31,6 +36,11 @@
                     <span class="nav-icon">▤</span>
                     События
                 </a>
+
+                <a href="#profile-section" class="nav-link" id="profile-nav-link">
+                    <span class="nav-icon">👤</span>
+                    Личный кабинет
+                </a>
             </nav>
 
             <div class="sidebar-footer">
@@ -41,31 +51,13 @@
 
         <main class="main-content">
 
-            <section id="auth-section">
-                <h2>Вход в систему</h2>
 
-                <form id="login-form">
-                    <input
-                        type="email"
-                        id="email"
-                        placeholder="Электронная почта"
-                        required
-                    >
-
-                    <input
-                        type="password"
-                        id="password"
-                        placeholder="Пароль"
-                        required
-                    >
-
-                    <button type="submit">Войти</button>
-                </form>
-
-                <p id="message"></p>
+            <section id="dashboard">
+                <h2>Gymkhana Tracker</h2>
+                <p>Платформа для тренировок и соревнований по мотоциклетному гимхана.</p>
             </section>
 
-            <section id="dashboard" hidden>
+            <section id="profile-section" hidden>
                 <h2>Личный кабинет</h2>
 
                 <p>Имя: <span id="user-name"></span></p>
@@ -75,10 +67,10 @@
                 <button id="logout-button">Выйти</button>
             </section>
 
-            <section id="trainings-section" hidden>
+            <section id="trainings-section">
                 <h2>События</h2>
 
-                <button id="show-training-form">
+                <button id="show-training-form" hidden>
                     Создать тренировку
                 </button>
 
@@ -122,7 +114,45 @@
                     </form>
                 </div>
 
-                <div id="trainings-list"></div>
+                                
+                <!-- Выбор года -->
+                <div id="calendar-years-view" class="calendar-navigation">
+                    <h3>Выберите год</h3>
+                    <div id="calendar-years" class="calendar-years"></div>
+                </div>
+
+                <!-- Выбор месяца -->
+                <div id="calendar-months-view" class="calendar-navigation" hidden>
+                    <button id="back-to-years" type="button">← К выбору года</button>
+                    <h3 id="calendar-selected-year"></h3>
+                    <div id="calendar-months" class="calendar-months"></div>
+                </div>
+
+                <!-- Календарь выбранного месяца -->
+                <div id="calendar-month-view" hidden>
+                    <div class="calendar-header">
+                        <button id="back-to-months" type="button">← К месяцам</button>
+                        <h3 id="calendar-month-label"></h3>
+                    </div>
+
+                    <div class="calendar-weekdays">
+                        <span>Пн</span>
+                        <span>Вт</span>
+                        <span>Ср</span>
+                        <span>Чт</span>
+                        <span>Пт</span>
+                        <span>Сб</span>
+                        <span>Вс</span>
+                    </div>
+
+                    <div id="calendar-grid" class="calendar-grid"></div>
+                </div>
+
+
+                <div class="selected-date-events">
+                    <h3 id="selected-date-title">Выберите дату</h3>
+                    <div id="trainings-list"></div>
+                </div>
             </section>
 
         </main>

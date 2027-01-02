@@ -8,14 +8,19 @@
 }
 
 :root {
-    --bg: #10141c;
-    --surface: #191f2b;
-    --surface-light: #222b3a;
-    --border: #303b4d;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #3182f6;
-    --accent-hover: #1d6fe5;
+    --bg: #080A0D;
+    --surface: #191F28;
+    --surface-light: #11161D;
+    --border: #2B333D;
+
+    --text: #F2F4F7;
+    --muted: #929BA7;
+
+    --accent: #FF641F;
+    --accent-hover: #E95616;
+
+    --accent-soft: rgba(255, 100, 31, 0.12);
+    --turquoise: #00A6B2;
 }
 
 body {
@@ -244,47 +249,38 @@ button:active {
 
 
 
-/* ===== Улучшенные карточки событий ===== */
-
+/* Карточки событий */
 .event-card {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
+
+    padding: 24px;
+    background: linear-gradient(145deg, #191F28, #11161D);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.event-card:hover {
+    border-color: rgba(255, 100, 31, 0.65);
+    transform: translateY(-2px);
 }
 
 .event-card h3 {
-    margin-bottom: 0;
-    font-size: 19px;
     color: var(--text);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
 }
 
 .event-type {
     color: var(--accent);
-    font-weight: 600;
-    font-size: 14px;
-}
-
-.event-status {
-    align-self: flex-start;
-    padding: 5px 11px;
-    border-radius: 20px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-}
-
-.status-planned {
-    background: rgba(34, 197, 94, 0.15);
-    color: #4ade80;
-}
-
-.status-completed {
-    background: rgba(49, 130, 246, 0.15);
-    color: #60a5fa;
-}
-
-.status-cancelled {
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .event-description {
@@ -294,81 +290,93 @@ button:active {
 }
 
 
-/* Таблица результатов */
+/* ===== Таблица результатов ===== */
+
 .event-results {
     margin-top: 18px;
     width: 100%;
     overflow-x: auto;
     border-radius: 10px;
-    background: #1e232b;
-    border: 1px solid #343c48;
+    background: var(--surface-light);
+    border: 1px solid var(--border);
 }
 
-/* Таблица */
 .event-results table {
     width: 100%;
     min-width: 850px;
     border-collapse: collapse;
-    color: #e5e7eb;
+    color: var(--text);
     font-size: 14px;
     text-align: center;
 }
 
-/* Заголовки */
 .event-results th {
-    background: #293442;
-    color: #9fc5ff;
-    font-weight: 600;
+    background: #202832;
+    color: var(--muted);
+    font-weight: 700;
     padding: 14px 12px;
     white-space: nowrap;
-    border-bottom: 2px solid #3b82f6;
+    border-bottom: 2px solid var(--accent);
 }
 
-/* Ячейки */
 .event-results td {
     padding: 12px;
-    border-bottom: 1px solid #343c48;
+    border-bottom: 1px solid var(--border);
     white-space: nowrap;
-}
-
-/* Чередование строк */
-.event-results tbody tr:nth-child(even) {
-    background: #252c36;
-}
-
-/* Наведение */
-.event-results tbody tr:hover {
-    background: #34445a;
-    transition: background 0.15s ease;
-}
-
-/* Первое место */
-.event-results tbody tr:first-child td:first-child {
-    color: #facc15;
-    font-weight: 700;
-}
-
-/* Очки */
-.event-results tbody td:nth-child(3) {
-    color: #60a5fa;
-    font-weight: 700;
-}
-
-/* Лучшее время */
-.event-results tbody td:nth-child(8) {
-    font-weight: 700;
-    color: #86efac;
-}
-
-/* DSQ */
-.event-results td {
     font-variant-numeric: tabular-nums;
 }
 
-/* Кнопка открытия результатов */
+.event-results tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.event-results tbody tr:hover {
+    background: rgba(255, 100, 31, 0.07);
+}
+
+.event-results tbody tr:first-child td:first-child {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.event-results tbody td:nth-child(3) {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.event-results tbody td:nth-child(8) {
+    color: var(--text);
+    font-weight: 700;
+}
+
 .event-card > button {
     margin-top: 12px;
 }
+
+.event-results td input {
+    width: 100px;
+    min-width: 80px;
+    padding: 8px;
+    font-size: 13px;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .event-results {
+        border-radius: 8px;
+    }
+
+    .event-results table {
+        font-size: 13px;
+        min-width: 800px;
+    }
+
+    .event-results th,
+    .event-results td {
+        padding: 10px 8px;
+    }
+}
+
 
 /* Прокрутка таблицы на телефоне */
 @media (max-width: 768px) {
@@ -392,16 +400,7 @@ button:active {
    GYMKHANA TRACKER — MODERN DARK UI
    ========================================= */
 
-:root {
-    --bg: #0b0e13;
-    --surface: #141922;
-    --surface-light: #1b2330;
-    --border: #293344;
-    --text: #edf2f8;
-    --muted: #8d9bad;
-    --accent: #3987ff;
-    --accent-hover: #2474ec;
-}
+
 
 /* Основной фон */
 body {
@@ -488,32 +487,40 @@ h3 {
 }
 
 .event-card {
-    background: linear-gradient(145deg, #1a2230, #141a24);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+    background: linear-gradient(145deg, #191F28, #11161D);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 22px;
-    gap: 13px;
-    transition: border-color 0.2s, transform 0.2s,
-        box-shadow 0.2s;
+    border-radius: 12px;
+    transition: border-color 0.2s, transform 0.2s;
 }
 
 .event-card:hover {
-    border-color: #426da9;
+    border-color: rgba(255, 100, 31, 0.65);
     transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
 }
 
 .event-card h3 {
+    color: var(--text);
     font-size: 20px;
+    font-weight: 700;
     letter-spacing: -0.3px;
 }
 
 .event-type {
-    color: #70aaff;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .event-description {
     color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
 }
 
 /* Кнопки */
@@ -811,8 +818,9 @@ body:has(#auth-section:not([hidden])) .main-content {
 /* По умолчанию выделяем события */
 body:not(:has(#dashboard:target)):not(:has(#trainings-section:target))
 .nav-link[href="#trainings-section"] {
-    background: rgba(57, 135, 255, 0.15);
-    color: #65a5ff;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-left: 3px solid var(--accent);
 }
 
 /* Поля редактирования результатов */
@@ -822,4 +830,403 @@ body:not(:has(#dashboard:target)):not(:has(#trainings-section:target))
     padding: 8px;
     font-size: 13px;
     text-align: center;
+}
+
+
+/* ===== Страницы авторизации ===== */
+
+.auth-page {
+    min-height: 100vh;
+}
+
+.auth-container {
+    max-width: 480px;
+    margin: 70px auto;
+    padding: 20px;
+}
+
+.auth-card {
+    padding: 32px;
+    background: linear-gradient(145deg, #192435, #141922);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+.auth-card h2 {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+#login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#login-form button {
+    margin-top: 5px;
+}
+
+.auth-switch {
+    margin-top: 22px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.auth-switch a,
+.back-link {
+    color: #70aaff;
+    text-decoration: none;
+}
+
+.auth-switch a:hover,
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.back-link {
+    display: block;
+    margin-top: 22px;
+    text-align: center;
+    font-size: 14px;
+}
+
+#message {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .auth-container {
+        margin: 35px auto;
+    }
+
+    .auth-card {
+        padding: 25px 20px;
+    }
+}
+
+
+/* ===== Новый стиль Dark Motorsport ===== */
+
+body {
+    background:
+        radial-gradient(
+            ellipse at 80% 0%,
+            rgba(255, 100, 31, 0.055),
+            transparent 40%
+        ),
+        var(--bg);
+    color: var(--text);
+}
+
+/* Верхняя панель */
+.topbar {
+    background: rgba(17, 22, 29, 0.96);
+    border-bottom: 1px solid var(--border);
+}
+
+/* Название проекта */
+.topbar-brand h1 {
+    color: var(--text);
+    letter-spacing: -0.5px;
+}
+
+.topbar-brand span {
+    color: var(--muted);
+}
+
+/* Кнопка авторизации */
+.auth-link {
+    color: var(--text);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 15px;
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+.auth-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Боковая панель */
+.sidebar {
+    background: var(--surface-light);
+    border-right: 1px solid var(--border);
+}
+
+/* Заголовок меню */
+.sidebar-heading {
+    color: var(--muted);
+}
+
+/* Пункты меню */
+.nav-link {
+    color: var(--muted);
+    border-radius: 6px;
+}
+
+.nav-link:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.nav-link.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-left: 3px solid var(--accent);
+}
+
+/* Нижняя часть меню */
+.sidebar-footer {
+    border-top-color: var(--border);
+    color: var(--muted);
+}
+
+/* Основная область */
+.main-content {
+    background: transparent;
+}
+
+/* ===== Кнопки Dark Motorsport ===== */
+
+button {
+    background: var(--accent);
+    color: #ffffff;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 11px 17px;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s, border-color 0.2s;
+}
+
+button:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+}
+
+button:active {
+    transform: translateY(0);
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Кнопка выхода */
+#logout-button {
+    background: #252D37;
+    color: var(--text);
+    border-color: var(--border);
+}
+
+#logout-button:hover {
+    background: #303A46;
+}
+
+/* Кнопки управления событиями */
+.event-actions button {
+    padding: 9px 13px;
+    font-size: 13px;
+}
+
+
+/* ===== Календарь событий ===== */
+
+#calendar-month-view {
+    margin-top: 20px;
+    padding: 24px;
+    background: var(--surface-light);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.calendar-header h3 {
+    margin: 0;
+}
+
+.calendar-header button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.calendar-weekdays,
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.calendar-weekdays {
+    margin-bottom: 10px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.calendar-day-button,
+.calendar-empty-day {
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1 / 1;
+}
+
+.calendar-day-button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+}
+
+.calendar-day-button:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+.calendar-day-button.has-events {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.calendar-day-button.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+}
+
+.calendar-event-marker {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.calendar-day-button.selected .calendar-event-marker {
+    background: white;
+}
+
+.calendar-empty-day {
+    background: transparent;
+}
+
+@media (max-width: 600px) {
+    #calendar-month-view {
+        padding: 12px;
+    }
+
+    .calendar-weekdays,
+    .calendar-grid {
+        gap: 4px;
+    }
+
+    .calendar-day-button {
+        padding: 3px;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+
+    .calendar-header {
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+}
+
+
+/* Компактный календарь */
+#calendar-month-view {
+    max-width: 650px;
+    padding: 18px;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+    gap: 6px;
+}
+
+.calendar-day-button,
+.calendar-empty-day {
+    max-width: 64px;
+    justify-self: center;
+}
+
+.calendar-day-button {
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+.calendar-weekdays {
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    #calendar-month-view {
+        max-width: 100%;
+        padding: 12px;
+    }
+
+    .calendar-day-button,
+    .calendar-empty-day {
+        max-width: none;
+    }
+}
+
+/* Кнопка закрытия карточки события */
+.event-card {
+    position: relative;
+}
+
+.event-card-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+
+    color: var(--muted);
+    font-size: 23px;
+    line-height: 1;
+}
+
+.event-card-close:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
 }
